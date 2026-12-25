@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { analysisSchema } from "@/features/analysis/schemas";
-import { validateEvidence } from "@/features/analysis/server/validate-evidence";
+import { restoreMessageIds, validateEvidence } from "@/features/analysis/server/validate-evidence";
 import { modelOutput, situation } from "./analysis-fixture";
 
 const ids = new Set(["D1:0", "D1:1"]);
@@ -22,6 +22,16 @@ test("ситуация с чужой ссылкой или без доказат
     const output = modelOutput({ situations: [situation("gambling_risk", "open", evidence)] });
     expect(() => validateEvidence(output, ids)).toThrow("AI сослался");
   }
+});
+
+test("номера сообщений заменяются на настоящие ID, неизвестный номер не проходит проверку", () => {
+  const all = ["D1:0", "manual-abc"];
+  const output = modelOutput({ situations: [situation("other", "open", ["m2"])], quality_notes: [note(["m1"])] });
+  const restored = restoreMessageIds(output, all);
+  expect(restored.situations[0].evidence_message_ids).toEqual(["manual-abc"]);
+  expect(restored.quality_notes[0].evidence_message_ids).toEqual(["D1:0"]);
+  const unknown = modelOutput({ situations: [situation("other", "open", ["m3"])] });
+  expect(() => validateEvidence(restoreMessageIds(unknown, all), new Set(all))).toThrow("AI сослался");
 });
 
 test("схема отклоняет лишние поля, неизвестные типы и передачу без отдела", () => {

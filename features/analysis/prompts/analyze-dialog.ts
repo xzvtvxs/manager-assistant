@@ -64,6 +64,12 @@ type DialogInput = Pick<Dialog, "id" | "channel" | "manager"> & {
   messages: Pick<Message, "id" | "author" | "sentAtRaw" | "text">[];
 };
 
+/**
+ * Номер сообщения для AI. Настоящие ID разного вида (D006:4 и manual-…) модель путает и продолжает ряд сама.
+ * Обратно номера переводит restoreMessageIds.
+ */
+export const messageAlias = (index: number) => `m${index + 1}`;
+
 /** Сообщения передаются в хронологическом порядке. */
 export function dialogInput(dialog: DialogInput, asOf: string | null) {
   return {
@@ -72,7 +78,12 @@ export function dialogInput(dialog: DialogInput, asOf: string | null) {
     channel: dialog.channel,
     manager: dialog.manager,
     player_profile: dialog.player,
-    messages: dialog.messages.map(({ id, author, sentAtRaw, text }) => ({ id, from: author, sent_at: sentAtRaw, text })),
+    messages: dialog.messages.map(({ author, sentAtRaw, text }, index) => ({
+      id: messageAlias(index),
+      from: author,
+      sent_at: sentAtRaw,
+      text,
+    })),
   };
 }
 

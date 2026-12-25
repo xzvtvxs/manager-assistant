@@ -6,7 +6,7 @@ import { buildInput, INSTRUCTIONS, PROMPT_VERSION } from "../prompts/analyze-dia
 import { analysisSchema } from "../schemas";
 import type { DialogAnalysisStatus } from "../types";
 import { applySafetyRules } from "./safety";
-import { validateEvidence } from "./validate-evidence";
+import { restoreMessageIds, validateEvidence } from "./validate-evidence";
 
 export interface AnalysisDeps {
   db: PrismaClient;
@@ -59,7 +59,8 @@ async function runAnalysis({ db, generate, model }: AnalysisDeps, dialogId: stri
     if (!parsed.success) {
       throw new AppError("analysis_invalid", "Ответ AI не соответствует формату. Повторите анализ.", 502);
     }
-    const output = validateEvidence(parsed.data, new Set(dialog.messages.map(({ id }) => id)));
+    const messageIds = dialog.messages.map(({ id }) => id);
+    const output = validateEvidence(restoreMessageIds(parsed.data, messageIds), new Set(messageIds));
     const playerTexts = dialog.messages.filter(({ author }) => author === "player").map(({ text }) => text);
     const { replies, steps } = applySafetyRules(output, dialog.player, playerTexts);
     const evidence = (ids: string[]) => ({ create: [...new Set(ids)].map((messageId) => ({ messageId })) });
