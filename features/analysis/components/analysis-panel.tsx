@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DialogView } from "@/features/dialogs/types";
 import { Button } from "@/shared/ui/button";
 import { ErrorMessage } from "@/shared/ui/error-message";
+import { Loader } from "@/shared/ui/loader";
+import { Notice } from "@/shared/ui/notice";
 import { analyzeOne } from "../api";
 import type { AnalysisState } from "../types";
 import styles from "./analysis-panel.module.css";
@@ -25,18 +27,30 @@ export function AnalysisPanel({ dialog, onOpenMessage }: { dialog: DialogView; o
   const state = isPending ? "running" : analysisState;
 
   return (
-    <section className={styles.section} aria-labelledby="analysis-title">
-      <h2 id="analysis-title">Разбор</h2>
+    <div className={styles.section}>
       {state !== "completed" && (
-        <div className={styles.notice} role="status">
-          <p>
-            {STATE_NOTES[state]} {state === "error" && analysisError}
-            {analysis && state !== "running" && " Ниже — прошлый анализ."}
-          </p>
-          {state !== "running" && (
-            <Button onClick={() => mutate()}>{state === "not_analyzed" ? "Проанализировать" : "Повторить анализ"}</Button>
+        <Notice role="status">
+          {state === "running" ? (
+            <Loader>{STATE_NOTES[state]}</Loader>
+          ) : (
+            <p>
+              {STATE_NOTES[state]} {state === "error" && analysisError}
+              {analysis && " Ниже — прошлый анализ."}
+            </p>
           )}
-        </div>
+          {state !== "running" && (
+            <Button
+              data-hint={
+                state === "not_analyzed"
+                  ? "AI прочитает переписку и профиль, составит разбор, варианты ответа и план."
+                  : "AI заново прочитает переписку и профиль. Прежние отметки в плане на новый анализ не переносятся."
+              }
+              onClick={() => mutate()}
+            >
+              {state === "not_analyzed" ? "Проанализировать" : "Повторить анализ"}
+            </Button>
+          )}
+        </Notice>
       )}
       <ErrorMessage error={error} />
       {analysis && (
@@ -46,6 +60,6 @@ export function AnalysisPanel({ dialog, onOpenMessage }: { dialog: DialogView; o
           onOpenMessage={onOpenMessage}
         />
       )}
-    </section>
+    </div>
   );
 }

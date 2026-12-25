@@ -4,34 +4,14 @@
   height: 100dvh;
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.header h1 {
-  font-size: 18px;
-}
-
-.link {
-  color: var(--accent);
-  font-size: 14px;
-  text-decoration: underline;
-}
-
-.header .link {
-  margin-left: auto;
-}
-
 .columns {
+  position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: 320px minmax(0, 1fr) 420px;
+  /* Ширину боковых панелей задаёт пользователь. Если места мало, они сжимаются до минимума раньше центра. */
+  grid-template-columns:
+    minmax(240px, var(--queue-width)) minmax(360px, 1fr)
+    minmax(320px, var(--assistant-width));
   /* Предупреждение об ошибке занимает первую строку, панели — вторую. */
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -61,12 +41,54 @@
 
 .columns > aside.panel {
   border-right: 0;
+  /* Вкладки не сдвигаются, когда у одной есть прокрутка, а у другой нет. */
+  scrollbar-gutter: stable;
   background: var(--surface);
+}
+
+/* Полоса лежит справа от границы, чтобы не перекрывать полосу прокрутки соседней панели. */
+.columns > .resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.columns > .queueResizer {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  left: 0;
+}
+
+.columns > .assistantResizer {
+  grid-column: 3;
+  left: 0;
+}
+
+.resizer::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 3px;
+}
+
+.resizer:hover::before,
+.resizer:active::before,
+.resizer:focus-visible::before {
+  background: var(--accent);
+}
+
+.resizer:focus-visible {
+  outline: none;
 }
 
 .panelHeader {
   position: sticky;
-  top: 0;
+  top: var(--sticky-top, 0px);
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -91,19 +113,11 @@
   grid-column: auto;
 }
 
-.assistant {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 16px;
-  font-size: 14px;
-}
-
-.restriction {
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--critical-soft);
-  color: var(--critical);
+.panel .restrictionBar {
+  gap: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+  font-size: 13px;
 }
 
 .muted {
@@ -122,14 +136,81 @@
     flex-direction: column;
   }
 
+  .columns > .resizer {
+    display: none;
+  }
+
   .panel {
     overflow-y: visible;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
 
+  /* Прокручивается вся страница, поэтому заголовки панелей останавливаются под хедером. */
+  .columns {
+    --sticky-top: var(--header-visible);
+  }
+
   .columns > nav.panel {
+    --sticky-top: 0px;
+
     max-height: 45dvh;
     overflow-y: auto;
+  }
+}
+
+.columns > .team {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / -1;
+  grid-column: 2 / -1;
+  gap: 28px;
+  padding: 16px;
+  overflow-y: auto;
+  font-size: 14px;
+}
+
+.columns > .home {
+  grid-row: 1 / -1;
+  grid-column: 2 / -1;
+  overflow-y: auto;
+  background: var(--surface);
+}
+
+.home [role="tabpanel"] {
+  max-width: 860px;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.searchInput {
+  flex: 1 1 110px;
+}
+
+.others {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px;
+}
+
+.others h3 {
+  font-size: 14px;
+}
+
+.others button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+@media (max-width: 1100px) {
+  .columns > .home {
+    overflow-y: visible;
   }
 }

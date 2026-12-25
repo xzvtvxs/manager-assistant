@@ -19,6 +19,12 @@ export async function closeInterruptedRuns(db: PrismaClient): Promise<void> {
   });
 }
 
+/** ID последнего успешного анализа каждого диалога. */
+export async function latestCompletedRunIds(db: PrismaClient): Promise<number[]> {
+  const latest = await db.analysisRun.groupBy({ by: ["dialogId"], where: { status: "completed" }, _max: { id: true } });
+  return latest.flatMap(({ _max }) => _max.id ?? []);
+}
+
 /** Состояние по последнему запуску. Диалоги без сообщений не анализируются. */
 export async function getAnalysisStatuses(db: PrismaClient): Promise<DialogAnalysisStatus[]> {
   await closeInterruptedRuns(db);

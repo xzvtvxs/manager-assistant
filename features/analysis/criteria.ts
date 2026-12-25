@@ -1,4 +1,4 @@
-import type { Department, SituationType } from "@/shared/server/generated/prisma/enums";
+import type { Department, NoteCategory, NoteKind, ReplyStatus, SituationType } from "@/shared/server/generated/prisma/enums";
 import type { RestrictionReason } from "./server/safety";
 
 /** Сколько диалогов анализируется одновременно. */
@@ -48,6 +48,27 @@ export const SITUATION_TITLES: Record<SituationType, string> = {
   unanswered_request: "Запрос без ответа",
   opt_out: "Отказ от рассылки",
   engagement: "Удержание и общение",
+  other: "Другое",
+};
+
+export const REPLY_STATUS_TITLES: Record<ReplyStatus, string> = {
+  needs_reply: "Нужен ответ",
+  needs_follow_up: "Нужно вернуться к игроку",
+  no_action: "Действий не требуется",
+};
+
+export const NOTE_KIND_TITLES: Record<NoteKind, string> = {
+  issue: "Замечание",
+  strength: "Удачный пример",
+};
+
+export const NOTE_CATEGORY_TITLES: Record<NoteCategory, string> = {
+  clarity: "Ясность",
+  tone: "Тон",
+  speed: "Скорость",
+  follow_through: "Доведение до конца",
+  responsible_play: "Ответственная игра",
+  personalization: "Личный подход",
   other: "Другое",
 };
 

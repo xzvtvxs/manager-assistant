@@ -1,3 +1,5 @@
+import { Button } from "@/shared/ui/button";
+import { Hint } from "@/shared/ui/hint";
 import styles from "./analysis-panel.module.css";
 
 interface Props {
@@ -15,11 +17,18 @@ export function EvidenceLinks({ messageIds, order, onOpen }: Props) {
 
   return (
     <span className={styles.evidence}>
-      Сообщения:
+      <Hint text="Сообщения, на которых основан вывод AI. Номера совпадают с номерами в переписке.">Сообщения:</Hint>
       {items.map(({ id, number }) => (
-        <button key={id} type="button" aria-label={`Показать сообщение №${number}`} onClick={() => onOpen(id)}>
+        <Button
+          key={id}
+          variant="soft"
+          size="small"
+          aria-label={`Показать сообщение №${number}`}
+          data-hint={`Прокрутить переписку к сообщению №${number} и выделить его.`}
+          onClick={() => onOpen(id)}
+        >
           №{number}
-        </button>
+        </Button>
       ))}
     </span>
   );

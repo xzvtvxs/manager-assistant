@@ -1,30 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { AnalysisPanel } from "@/features/analysis/components/analysis-panel";
-import { RESTRICTION_TITLES } from "@/features/analysis/criteria";
+import { PlayerName } from "@/features/aliases/components/player-name";
+import { RenamePlayer } from "@/features/aliases/components/rename-player";
+import { ContactWindow } from "@/features/contacts/components/contact-window";
 import { playerQuery } from "@/features/dialogs/api";
 import { Conversation } from "@/features/dialogs/components/conversation";
+import conversationStyles from "@/features/dialogs/components/conversation.module.css";
 import { messageElementId } from "@/features/dialogs/components/message-item";
 import { PlayerProfile } from "@/features/dialogs/components/player-details";
 import type { PlayerDetails } from "@/features/dialogs/types";
-import { ActionPlan } from "@/features/work/components/action-plan";
-import { HandoffList } from "@/features/work/components/handoff-list";
-import { ReplyOptions } from "@/features/work/components/reply-options";
-import { SignalList } from "@/features/work/components/signal-list";
+import { AddMessage } from "@/features/messages/components/add-message";
+import { useUiStore, type Role } from "@/shared/store/ui-store";
+import { Accordion } from "@/shared/ui/accordion";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorMessage } from "@/shared/ui/error-message";
+import { Hint } from "@/shared/ui/hint";
+import { Loader } from "@/shared/ui/loader";
+import { Notice } from "@/shared/ui/notice";
 import { Select } from "@/shared/ui/select";
+import { AssistantPanel } from "./assistant-panel";
+import { PanelResizer } from "./panel-resizer";
 import styles from "./workspace.module.css";
 
 /** Переписка и ассистент по выбранному игроку. */
-export function PlayerWorkspace({ playerId }: { playerId: string }) {
+export function PlayerWorkspace({ playerId, role }: { playerId: string; role: Role }) {
   const { data, error, isPending, refetch } = useQuery(playerQuery(playerId));
 
   if (isPending) {
     return (
-      <p className={styles.placeholder} role="status">
-        Загружаем игрока {playerId}…
-      </p>
+      <Loader className={styles.placeholder}>
+        Загружаем игрока <PlayerName playerId={playerId} />…
+      </Loader>
     );
   }
   if (!data) {
@@ -41,13 +47,14 @@ export function PlayerWorkspace({ playerId }: { playerId: string }) {
           <ErrorMessage error={error} onRetry={() => void refetch()} />
         </div>
       )}
-      <PlayerPanels player={data} />
+      <PlayerPanels player={data} role={role} />
     </>
   );
 }
 
-function PlayerPanels({ player }: { player: PlayerDetails }) {
-  const { profile, restrictions, signals, handoffs, dialogs } = player;
+function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
+  const { profile, dialogs, contactWeek, playerNotes } = player;
+  const manager = useUiStore((state) => state.manager);
   const [dialogId, setDialogId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const dialog = dialogs.find(({ id }) => id === dialogId) ?? dialogs[0];
@@ -63,63 +70,54 @@ function PlayerPanels({ player }: { player: PlayerDetails }) {
     <>
       <section className={styles.panel} aria-labelledby="player-title">
         <header className={styles.panelHeader}>
-          <h2 id="player-title">{profile.id}</h2>
+          <RenamePlayer playerId={profile.id} titleId="player-title" />
           {dialogs.length > 1 ? (
-            <Select label="Диалог" value={dialog.id} onChange={(event) => setDialogId(event.target.value)}>
-              {dialogs.map(({ id, channel }) => (
-                <option key={id} value={id}>
-                  {id} · {channel}
-                </option>
-              ))}
-            </Select>
+            <Select
+              label="Диалог"
+              hint="У игрока несколько переписок. Разбор справа относится к выбранной."
+              options={dialogs.map(({ id, channel }) => ({ value: id, label: `${id} · ${channel}` }))}
+              value={dialog.id}
+              onChange={setDialogId}
+            />
           ) : (
             dialog && (
               <span className={styles.muted}>
-                {dialog.id} · {dialog.channel}
+                <Hint text="Номер переписки и канал, в котором она идёт.">
+                  {dialog.id} · {dialog.channel}
+                </Hint>
               </span>
             )
           )}
         </header>
         <PlayerProfile profile={profile} defaultOpen={!dialog} />
+        {contactWeek && <ContactWindow week={contactWeek} />}
+        {playerNotes.length > 0 && (
+          <Notice className={conversationStyles.pinned}>
+            <p>
+              <strong>Заметка{playerNotes.length > 1 && ` (ещё ${playerNotes.length - 1})`}:</strong> {playerNotes[0].text}
+            </p>
+          </Notice>
+        )}
         {dialog ? (
-          <Conversation dialog={dialog} highlightedId={highlightedId} />
+          <Conversation playerId={profile.id} dialog={dialog} highlightedId={highlightedId} />
         ) : (
           <EmptyState title="Переписки нет">
             <p>Ориентируйтесь на профиль и его сигналы.</p>
           </EmptyState>
         )}
+        {role === "manager" && (
+          <Accordion
+            className={conversationStyles.composer}
+            title="Добавить сообщение"
+            hint="Вставьте свежее сообщение из мессенджера, чтобы не загружать файлы заново."
+          >
+            <AddMessage playerId={profile.id} dialogId={dialog?.id} manager={manager ?? profile.manager} />
+          </Accordion>
+        )}
       </section>
 
-      <aside className={styles.panel} aria-label="Ассистент">
-        <div className={styles.assistant}>
-          {restrictions.length > 0 && (
-            <div className={styles.restriction} role="note">
-              <strong>Не предлагать бонусы, депозиты и возврат в игру</strong>
-              <p>Причина: {restrictions.map((reason) => RESTRICTION_TITLES[reason]).join(", ")}.</p>
-            </div>
-          )}
-          {dialog && <AnalysisPanel key={dialog.id} dialog={dialog} onOpenMessage={openMessage} />}
-          {dialog?.analysis?.adviceHidden && (
-            <p className={styles.restriction} role="note">
-              Ответы и план скрыты: этот анализ не учитывает действующее ограничение.
-              {dialog.analysisState !== "completed" && " Повторите анализ."}
-            </p>
-          )}
-          {dialog?.analysis && !dialog.analysis.adviceHidden && (
-            <>
-              <ReplyOptions
-                key={`replies-${dialog.id}`}
-                playerId={profile.id}
-                dialogId={dialog.id}
-                replies={dialog.analysis.replies}
-              />
-              <ActionPlan playerId={profile.id} steps={dialog.analysis.steps} handoffs={handoffs} />
-            </>
-          )}
-          <SignalList playerId={profile.id} signals={signals} />
-          <HandoffList playerId={profile.id} handoffs={handoffs} />
-        </div>
-      </aside>
+      <PanelResizer panel="assistant" />
+      <AssistantPanel player={player} dialog={dialog} role={role} onOpenMessage={openMessage} />
     </>
   );
 }
