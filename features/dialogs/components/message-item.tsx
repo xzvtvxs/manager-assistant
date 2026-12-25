@@ -1,18 +1,27 @@
+import { deleteMessage } from "@/features/messages/api";
+import { useWorkMutation } from "@/features/work/hooks/use-work-mutation";
 import { cn } from "@/shared/lib/cn";
 import { formatDateTime } from "@/shared/lib/format-date";
+import { Badge } from "@/shared/ui/badge";
+import { ConfirmButton } from "@/shared/ui/confirm-button";
+import { ErrorMessage } from "@/shared/ui/error-message";
 import type { DialogMessage } from "../types";
 import styles from "./conversation.module.css";
 
 export const messageElementId = (messageId: string) => `message-${messageId}`;
 
 interface Props {
+  playerId: string;
   message: DialogMessage;
   number: number;
   manager: string;
   isHighlighted: boolean;
+  /** Перевод на русский, если его включили. */
+  translation?: string;
 }
 
-export function MessageItem({ message: { id, author, sentAt, text }, number, manager, isHighlighted }: Props) {
+export function MessageItem({ playerId, message, number, manager, isHighlighted, translation }: Props) {
+  const { id, author, sentAt, text, isManual } = message;
   return (
     <li
       id={messageElementId(id)}
@@ -24,6 +33,32 @@ export function MessageItem({ message: { id, author, sentAt, text }, number, man
         №{number} · {author === "player" ? "Игрок" : manager} · {formatDateTime(sentAt)}
       </span>
       <p className={styles.text}>{text}</p>
+      {translation && <p className={cn(styles.text, styles.translation)}>{translation}</p>}
+      {isManual && <ManualNote playerId={playerId} messageId={id} />}
     </li>
+  );
+}
+
+function ManualNote({ playerId, messageId }: { playerId: string; messageId: string }) {
+  const { mutate, error, isPending } = useWorkMutation(playerId, deleteMessage, "Сообщение удалено");
+  return (
+    <>
+      <span className={styles.manual}>
+        <Badge hint="Этого сообщения нет в загруженных файлах. Если оно придёт с новым файлом, копия уберётся сама.">
+          Добавлено вручную
+        </Badge>
+        <ConfirmButton
+          size="small"
+          question="Удалить сообщение?"
+          details="Оно пропадёт из переписки. Если это отмеченный ответ, отметка об отправке тоже снимется."
+          confirmText="Удалить"
+          disabled={isPending}
+          onConfirm={() => mutate(messageId)}
+        >
+          Удалить
+        </ConfirmButton>
+      </span>
+      <ErrorMessage error={error} />
+    </>
   );
 }

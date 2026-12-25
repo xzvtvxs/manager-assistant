@@ -1,11 +1,15 @@
 import "server-only";
 import { analysisState, closeInterruptedRuns } from "@/features/analysis/server/queries";
 import { isAdviceUnsafe, restrictionReasons } from "@/features/analysis/server/safety";
+import { contactWeek } from "@/features/contacts/calculate";
 import { SITUATION_LEVELS } from "@/features/queue/priority";
+import { toReminderView } from "@/features/reminders/server/queries";
 import { profileSignals } from "@/features/signals/rules";
+import { toHandoffView } from "@/features/work/server/queries";
 import { AppError } from "@/shared/server/errors";
 import type { PrismaClient } from "@/shared/server/generated/prisma/client";
 import type { PlayerDetails } from "../types";
+import { currentReplyStatus } from "../waiting";
 
 const latestCompletedRun = (db: PrismaClient, dialogId: string) =>
   db.analysisRun.findFirst({
@@ -14,7 +18,8 @@ const latestCompletedRun = (db: PrismaClient, dialogId: string) =>
     include: {
       situations: { orderBy: { id: "asc" }, include: { evidence: true } },
       replyOptions: { orderBy: { position: "asc" } },
-      steps: { orderBy: { position: "asc" } },
+      steps: { orderBy: { position: "asc" }, include: { reminder: { select: { id: true } } } },
+      qualityNotes: { orderBy: { id: "asc" }, include: { evidence: true, review: true } },
     },
   });
 
@@ -27,6 +32,8 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
       include: {
         signalChecks: true,
         handoffs: { orderBy: { id: "desc" } },
+        reminders: { where: { doneAt: null }, orderBy: [{ dueDate: "asc" }, { id: "asc" }] },
+        notes: { orderBy: { id: "desc" } },
         dialogs: {
           where: { messages: { some: {} } },
           orderBy: { id: "asc" },
@@ -41,7 +48,7 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
   ]);
   if (!found) throw new AppError("not_found", "Игрок не найден.", 404);
 
-  const { signalChecks, handoffs, dialogs, ...profile } = found;
+  const { signalChecks, handoffs, reminders, notes, dialogs, ...profile } = found;
   const analyzed = await Promise.all(
     dialogs.map(async (dialog) => ({ dialog, run: await latestCompletedRun(db, dialog.id) })),
   );
@@ -57,7 +64,13 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
         signalChecks.find(({ rule, fingerprint }) => rule === signal.rule && fingerprint === signal.fingerprint)
           ?.status ?? "todo",
     })),
-    handoffs: handoffs.map(({ id, stepId, department, text, status }) => ({ id, stepId, department, text, status })),
+    handoffs: handoffs.map(toHandoffView),
+    reminders: reminders.map(toReminderView),
+    playerNotes: notes.map(({ id, author, text, createdAt }) => ({ id, author, text, createdAt: createdAt.toISOString() })),
+    asOf: lastImport?.asOf ?? null,
+    contactWeek:
+      lastImport &&
+      contactWeek(dialogs.flatMap(({ messages }) => messages), profile.accountStatus, lastImport.asOf),
     dialogs: analyzed.map(({ dialog, run }) => {
       const [lastRun] = dialog.analysisRuns;
       const adviceHidden =
@@ -67,12 +80,18 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
         id: dialog.id,
         channel: dialog.channel,
         manager: dialog.manager,
-        messages: dialog.messages.map(({ id, author, sentAtRaw, text }) => ({ id, author, sentAt: sentAtRaw, text })),
+        messages: dialog.messages.map(({ id, author, sentAtRaw, text, addedAt }) => ({
+          id,
+          author,
+          sentAt: sentAtRaw,
+          text,
+          isManual: addedAt !== null,
+        })),
         analysisState: analysisState(dialog.inputFingerprint, lastRun),
         analysisError: lastRun?.errorMessage ?? null,
         analysis: run && {
           summary: run.summary,
-          replyStatus: run.replyStatus,
+          replyStatus: currentReplyStatus(run, dialog.messages.at(-1)),
           situations: run.situations.map(({ id, type, status, summary, evidence }) => ({
             id,
             type,
@@ -93,14 +112,24 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
               })),
           steps: adviceHidden
             ? []
-            : run.steps.map(({ id, kind, text, department, handoffText, status }) => ({
+            : run.steps.map(({ id, kind, text, department, handoffText, status, reminder }) => ({
                 id,
                 kind,
                 text,
                 department,
                 handoffText,
                 status,
+                hasReminder: reminder !== null,
               })),
+          notes: run.qualityNotes.map(({ id, kind, category, summary, explanation, evidence, review }) => ({
+            id,
+            kind,
+            category,
+            summary,
+            explanation,
+            messageIds: evidence.map(({ messageId }) => messageId),
+            review: review && { decision: review.decision, comment: review.comment },
+          })),
         },
       };
     }),

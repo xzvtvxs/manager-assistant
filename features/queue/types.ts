@@ -1,7 +1,8 @@
 import type { RestrictionReason } from "@/features/analysis/server/safety";
 import type { AnalysisState } from "@/features/analysis/types";
+import type { WeekStatus } from "@/features/contacts/types";
 import type { PriorityLevel, SignalRule } from "@/features/signals/criteria";
-import type { SituationType } from "@/shared/server/generated/prisma/enums";
+import type { MessageAuthor, SituationType } from "@/shared/server/generated/prisma/enums";
 
 /** Почему игрок получил свой уровень: открытая ситуация из диалога или сигнал профиля. */
 export type QueueReason =
@@ -23,6 +24,13 @@ export interface QueueItem {
   amountKind: "pending_withdrawal" | "deposits" | null;
   /** Строка времени из файла. null — переписки нет. */
   lastMessageAt: string | null;
+  lastMessageAuthor: MessageAuthor | null;
+  /** Сколько минут игрок ждёт ответа. null — отвечать сейчас не на что. */
+  waitingMinutes: number | null;
+  /** Ближайший срок напоминания, YYYY-MM-DD, если он уже наступил. */
+  reminderDue: string | null;
+  /** Был ли контакт на этой неделе. */
+  weekStatus: WeekStatus;
   dialogs: { id: string; channel: string; analysisState: AnalysisState }[];
   openSteps: number;
   openHandoffs: number;
@@ -34,4 +42,6 @@ export interface QueueResponse {
   /** Все менеджеры, даже если их очередь пуста. */
   managers: string[];
   items: QueueItem[];
+  /** Все игроки базы: поиск находит и тех, кого нет в очереди. */
+  players: { playerId: string; managers: string[] }[];
 }

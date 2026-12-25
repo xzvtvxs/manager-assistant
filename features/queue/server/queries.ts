@@ -1,8 +1,11 @@
 import "server-only";
-import { analysisState, closeInterruptedRuns } from "@/features/analysis/server/queries";
+import { analysisState, closeInterruptedRuns, latestCompletedRunIds } from "@/features/analysis/server/queries";
 import { restrictionReasons } from "@/features/analysis/server/safety";
+import { contactWeek, isSelfExcluded, weekStatus } from "@/features/contacts/calculate";
+import { currentReplyStatus, waitingSince } from "@/features/dialogs/waiting";
 import { SIGNALS, type PriorityLevel } from "@/features/signals/criteria";
 import { profileSignals } from "@/features/signals/rules";
+import { appNow } from "@/shared/server/app-clock";
 import type { Prisma, PrismaClient } from "@/shared/server/generated/prisma/client";
 import { amountAtRisk, compareUrgency, levelRank, SITUATION_LEVELS } from "../priority";
 import type { QueueItem, QueueReason, QueueResponse } from "../types";
@@ -10,11 +13,15 @@ import type { QueueItem, QueueReason, QueueResponse } from "../types";
 const playerInclude = {
   signalChecks: { where: { status: { not: "todo" } } },
   handoffs: { where: { status: { not: "resolved" } }, select: { id: true } },
+  reminders: { where: { doneAt: null }, orderBy: { dueDate: "asc" }, take: 1, select: { dueDate: true } },
   dialogs: {
     where: { messages: { some: {} } },
     orderBy: { id: "asc" },
     include: {
-      messages: { orderBy: [{ sentAt: "desc" }, { position: "desc" }], take: 1 },
+      messages: {
+        orderBy: [{ sentAt: "desc" }, { position: "desc" }],
+        select: { author: true, sentAt: true, sentAtRaw: true, addedAt: true },
+      },
       analysisRuns: { orderBy: { id: "desc" }, take: 1 },
     },
   },
@@ -29,20 +36,37 @@ type CompletedRun = Prisma.AnalysisRunGetPayload<{ include: { situations: true; 
  * иначе критичный случай пропал бы из начала очереди.
  */
 async function latestCompletedRuns(db: PrismaClient): Promise<Map<string, CompletedRun>> {
-  const latest = await db.analysisRun.groupBy({ by: ["dialogId"], where: { status: "completed" }, _max: { id: true } });
   const runs = await db.analysisRun.findMany({
-    where: { id: { in: latest.flatMap(({ _max }) => _max.id ?? []) } },
+    where: { id: { in: await latestCompletedRunIds(db) } },
     include: { situations: true, steps: true },
   });
   return new Map(runs.map((run) => [run.dialogId, run]));
 }
 
-const managersOf = (player: QueuePlayer) => [
+/** Менеджеры из профиля и диалогов игрока. */
+export const managersOf = (player: { manager: string | null; dialogs: { manager: string }[] }) => [
   ...new Set([player.manager, ...player.dialogs.map(({ manager }) => manager)].filter((name) => name !== null)),
 ];
 
+const MINUTE_MS = 60_000;
+
+/** Дольше всего ждущий диалог игрока. Самоисключённому не отвечают, поэтому он не ждёт. */
+function waitingMinutes(
+  player: QueuePlayer,
+  dialogs: { dialog: QueuePlayer["dialogs"][number]; run: CompletedRun | undefined; state: string }[],
+  now: Date,
+): number | null {
+  if (isSelfExcluded(player.accountStatus)) return null;
+  const since = dialogs.flatMap(({ dialog, run, state }) => {
+    const messages = dialog.messages.toReversed();
+    const status = state === "completed" ? currentReplyStatus(run, messages.at(-1)) : null;
+    return waitingSince(messages, status)?.getTime() ?? [];
+  });
+  return since.length > 0 ? Math.max(0, Math.floor((now.getTime() - Math.min(...since)) / MINUTE_MS)) : null;
+}
+
 /** Возвращает null, если по игроку сейчас нечего делать. */
-function toQueueItem(player: QueuePlayer, runs: Map<string, CompletedRun>, asOf: string) {
+function toQueueItem(player: QueuePlayer, runs: Map<string, CompletedRun>, asOf: string, now: Date) {
   const dialogs = player.dialogs.map((dialog) => ({
     dialog,
     run: runs.get(dialog.id),
@@ -77,11 +101,17 @@ function toQueueItem(player: QueuePlayer, runs: Map<string, CompletedRun>, asOf:
 
   const openSteps = steps.filter(({ status }) => status === "todo").length;
   const openHandoffs = player.handoffs.length;
-  const needsAnalysis = dialogs.some(({ state }) => state !== "completed");
+  // Если менеджер сам написал первым, разбирать нечего, пока игрок не ответит.
+  const needsAnalysis = dialogs.some(
+    ({ dialog, state }) =>
+      state !== "completed" && dialog.messages.some(({ author, addedAt }) => author === "player" || addedAt === null),
+  );
   // Без плана отмечать нечего, поэтому игрока держат сами сигналы и ситуации выше низкого уровня.
   const unplannedWork =
     steps.length === 0 && (signals.length > 0 || situationReasons.some(({ level }) => level !== "low"));
-  if (openSteps === 0 && openHandoffs === 0 && !needsAnalysis && !unplannedWork) return null;
+  // Будущее напоминание не держит игрока в очереди: он вернётся в назначенный день.
+  const reminderDue = player.reminders.find(({ dueDate }) => dueDate <= asOf)?.dueDate ?? null;
+  if (openSteps === 0 && openHandoffs === 0 && !needsAnalysis && !unplannedWork && !reminderDue) return null;
 
   const isUnrated = dialogs.some(({ run }) => !run);
   const level: PriorityLevel | null = reasons[0]?.level ?? (isUnrated ? null : "low");
@@ -100,6 +130,12 @@ function toQueueItem(player: QueuePlayer, runs: Map<string, CompletedRun>, asOf:
     restrictions: restrictionReasons(player, situations),
     ...amountAtRisk(player),
     lastMessageAt: lastMessage?.sentAtRaw ?? null,
+    lastMessageAuthor: lastMessage?.author ?? null,
+    waitingMinutes: waitingMinutes(player, dialogs, now),
+    reminderDue,
+    weekStatus: weekStatus(
+      contactWeek(player.dialogs.flatMap(({ messages }) => messages), player.accountStatus, asOf),
+    ),
     dialogs: dialogs.map(({ dialog: { id, channel }, state }) => ({ id, channel, analysisState: state })),
     openSteps,
     openHandoffs,
@@ -113,17 +149,22 @@ export interface QueueFilters {
 }
 
 /** Активная очередь по срочности. Правила — в PLAN.md, этап 5, и в docs/product-overview.md. */
-export async function getQueue(db: PrismaClient, { manager, level }: QueueFilters = {}): Promise<QueueResponse> {
+export async function getQueue(
+  db: PrismaClient,
+  { manager, level }: QueueFilters = {},
+  clock = new Date(),
+): Promise<QueueResponse> {
   await closeInterruptedRuns(db);
   const lastImport = await db.importRun.findFirst({ orderBy: { id: "desc" } });
-  if (!lastImport) return { asOf: null, managers: [], items: [] };
+  if (!lastImport) return { asOf: null, managers: [], items: [], players: [] };
 
   const [players, runs] = await Promise.all([
     db.player.findMany({ include: playerInclude }),
     latestCompletedRuns(db),
   ]);
+  const { date: now } = appNow(lastImport.asOf, clock);
   const items = players
-    .flatMap((player) => toQueueItem(player, runs, lastImport.asOf) ?? [])
+    .flatMap((player) => toQueueItem(player, runs, lastImport.asOf, now) ?? [])
     .filter(({ item }) => (!manager || item.managers.includes(manager)) && (!level || item.level === level))
     .sort((a, b) =>
       compareUrgency(
@@ -137,5 +178,6 @@ export async function getQueue(db: PrismaClient, { manager, level }: QueueFilter
     asOf: lastImport.asOf,
     managers: [...new Set(players.flatMap(managersOf))].sort((a, b) => a.localeCompare(b, "ru")),
     items,
+    players: players.map((player) => ({ playerId: player.id, managers: managersOf(player) })),
   };
 }

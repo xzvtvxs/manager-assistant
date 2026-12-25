@@ -1,12 +1,17 @@
 import type { RestrictionReason } from "@/features/analysis/server/safety";
 import type { AnalysisState } from "@/features/analysis/types";
+import type { ContactWeek } from "@/features/contacts/types";
+import type { ReminderView } from "@/features/reminders/types";
 import type { PriorityLevel, SignalRule } from "@/features/signals/criteria";
 import type { Player } from "@/shared/server/generated/prisma/client";
 import type {
   Department,
   HandoffStatus,
   MessageAuthor,
+  NoteCategory,
+  NoteKind,
   ReplyStatus,
+  ReviewDecision,
   SituationStatus,
   SituationType,
   StepKind,
@@ -19,6 +24,8 @@ export interface DialogMessage {
   /** Строка времени из файла. */
   sentAt: string;
   text: string;
+  /** Добавлено в приложении, а не из файла. Такое сообщение можно удалить. */
+  isManual: boolean;
 }
 
 export interface SituationView {
@@ -45,6 +52,19 @@ export interface StepView {
   department: Department | null;
   handoffText: string | null;
   status: StepStatus;
+  /** По шагу уже ставили напоминание, второе создать нельзя. */
+  hasReminder: boolean;
+}
+
+export interface NoteView {
+  id: number;
+  kind: NoteKind;
+  category: NoteCategory;
+  summary: string;
+  explanation: string;
+  messageIds: string[];
+  /** Решение тимлида. null — ещё не принято. */
+  review: { decision: ReviewDecision; comment: string | null } | null;
 }
 
 export interface AnalysisView {
@@ -55,6 +75,7 @@ export interface AnalysisView {
   adviceHidden: boolean;
   replies: ReplyView[];
   steps: StepView[];
+  notes: NoteView[];
 }
 
 export interface DialogView {
@@ -83,6 +104,20 @@ export interface HandoffView {
   department: Department;
   text: string;
   status: HandoffStatus;
+  /** До какого дня ждём ответ, YYYY-MM-DD. */
+  dueDate: string | null;
+  /** Ответ отдела. */
+  response: string | null;
+  /** Сколько минут прошло с создания. */
+  ageMinutes: number;
+}
+
+export interface PlayerNoteView {
+  id: number;
+  author: string | null;
+  text: string;
+  /** ISO UTC. */
+  createdAt: string;
 }
 
 export interface PlayerDetails {
@@ -92,4 +127,12 @@ export interface PlayerDetails {
   /** Все передачи игрока, новые сверху. */
   handoffs: HandoffView[];
   dialogs: DialogView[];
+  /** null — данные ещё не загружены. */
+  contactWeek: ContactWeek | null;
+  /** Дата «сегодня», YYYY-MM-DD. null — данные ещё не загружены. */
+  asOf: string | null;
+  /** Невыполненные напоминания, ближайшие сверху. */
+  reminders: ReminderView[];
+  /** Новые сверху. */
+  playerNotes: PlayerNoteView[];
 }
