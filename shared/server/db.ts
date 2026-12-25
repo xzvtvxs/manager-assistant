@@ -2,6 +2,7 @@ import "server-only";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { readEnv } from "./env";
 import { PrismaClient } from "./generated/prisma/client";
+import { temporaryDatabaseUrl } from "./temporary-db";
 
 export function createDb(url: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
@@ -11,6 +12,8 @@ export function createDb(url: string): PrismaClient {
 const globalStore = globalThis as typeof globalThis & { vipAssistantDb?: PrismaClient };
 
 export function getDb(): PrismaClient {
-  globalStore.vipAssistantDb ??= createDb(readEnv().DATABASE_URL);
+  globalStore.vipAssistantDb ??= createDb(
+    process.env.VERCEL && !process.env.DATABASE_URL ? temporaryDatabaseUrl() : readEnv().DATABASE_URL,
+  );
   return globalStore.vipAssistantDb;
 }

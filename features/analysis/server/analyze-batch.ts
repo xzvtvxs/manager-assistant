@@ -26,8 +26,14 @@ export async function analyzeDialogs(
 
 const globalStore = globalThis as typeof globalThis & { vipAssistantBatchRunning?: boolean };
 
-/** Запускает анализ новых, устаревших и неудачных диалогов и сразу возвращает управление. */
-export async function startBatch(deps: AnalysisDeps): Promise<{ started: number }> {
+/**
+ * Запускает анализ новых, устаревших и неудачных диалогов и сразу возвращает управление.
+ * `schedule` выполняет работу в фоне. На Vercel это `after`: без него сервер остановился бы сразу после ответа.
+ */
+export async function startBatch(
+  deps: AnalysisDeps,
+  schedule: (task: () => Promise<void>) => void = (task) => void task(),
+): Promise<{ started: number }> {
   if (globalStore.vipAssistantBatchRunning) {
     throw new AppError("analysis_running", "Анализ уже идёт.", 409);
   }
@@ -40,9 +46,11 @@ export async function startBatch(deps: AnalysisDeps): Promise<{ started: number 
     globalStore.vipAssistantBatchRunning = false;
     throw error;
   }
-  void analyzeDialogs(deps, ids).finally(() => {
-    globalStore.vipAssistantBatchRunning = false;
-  });
+  schedule(() =>
+    analyzeDialogs(deps, ids).finally(() => {
+      globalStore.vipAssistantBatchRunning = false;
+    }),
+  );
   return { started: ids.length };
 }
 
