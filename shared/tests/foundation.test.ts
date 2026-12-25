@@ -22,7 +22,7 @@ function axiosError(status: number, data: unknown) {
 
 test("пустые переменные окружения считаются незаданными", () => {
   const env = readEnv({ OPENAI_API_KEY: " ", DATABASE_URL: "", OPENAI_MODEL: "" });
-  expect(env).toEqual({ OPENAI_MODEL: "gpt-6.2-sol", OPENAI_API_KEY: undefined, DATABASE_URL: DEFAULT_DATABASE_URL });
+  expect(env).toEqual({ OPENAI_MODEL: "gpt-6-luna", OPENAI_API_KEY: undefined, DATABASE_URL: DEFAULT_DATABASE_URL });
   expect(() => requireOpenAiApiKey(env)).toThrow(AppError);
 });
 

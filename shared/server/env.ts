@@ -10,7 +10,7 @@ const optionalString = z
   .optional()
   .transform((value) => value || undefined);
 
-const DEFAULT_OPENAI_MODEL = "gpt-6.2-sol";
+const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 
 const envSchema = z.object({
   DATABASE_URL: optionalString.transform((value) => value ?? DEFAULT_DATABASE_URL),
