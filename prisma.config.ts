@@ -1,0 +1,11 @@
+import { existsSync } from "node:fs";
+import { defineConfig } from "prisma/config";
+import { DEFAULT_DATABASE_URL } from "./shared/server/database-url";
+
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: { path: "prisma/migrations" },
+  datasource: { url: process.env.DATABASE_URL || DEFAULT_DATABASE_URL },
+});

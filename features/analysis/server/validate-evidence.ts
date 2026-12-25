@@ -1,0 +1,17 @@
+import "server-only";
+import { AppError } from "@/shared/server/errors";
+import type { AnalysisOutput } from "../schemas";
+
+/**
+ * Отбрасывает выводы, у которых нет доказательств или есть чужая ссылка.
+ * Потерянная ситуация могла быть риском, поэтому вместо неполного результата возвращается ошибка.
+ */
+export function validateEvidence(output: AnalysisOutput, messageIds: ReadonlySet<string>): AnalysisOutput {
+  const isProven = ({ evidence_message_ids: ids }: { evidence_message_ids: string[] }) =>
+    ids.length > 0 && ids.every((id) => messageIds.has(id));
+
+  if (!output.situations.every(isProven)) {
+    throw new AppError("analysis_invalid", "AI сослался на сообщение, которого нет в диалоге. Повторите анализ.", 502);
+  }
+  return { ...output, quality_notes: output.quality_notes.filter(isProven) };
+}

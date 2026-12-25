@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../shared/server/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------- Исходные данные ----------
+
+model ImportRun {
+  id           Int      @id @default(autoincrement())
+  /// Дата «сегодня» для сигналов и сроков, YYYY-MM-DD.
+  asOf         String
+  playerCount  Int
+  dialogCount  Int
+  messageCount Int
+  createdAt    DateTime @default(now())
+}
+
+/// Пустые поля профиля означают «неизвестно», а не ноль.
+model Player {
+  id                   String  @id
+  brand                String?
+  geo                  String?
+  language             String?
+  status               String?
+  manager              String?
+  vipSince             String?
+  accountStatus        String?
+  deposits30dUsd       Float?
+  deposits30dCount     Int?
+  depositsPrev30dUsd   Float?
+  depositsPrev30dCount Int?
+  lastDepositAt        String?
+  failedDeposits7d     Int?
+  withdrawals30dUsd    Float?
+  lastWithdrawalAt     String?
+  pendingWithdrawalUsd Float?
+  bonuses30dUsd        Float?
+  bonuses30dCount      Int?
+  lastLoginAt          String?
+  birthday             String?
+  favoriteGame         String?
+
+  dialogs      Dialog[]
+  signalChecks SignalCheck[]
+  handoffs     Handoff[]
+
+  @@index([manager])
+}
+
+model Dialog {
+  id               String @id
+  playerId         String
+  manager          String
+  channel          String
+  /// Отпечаток переписки и профиля. Анализ с другим отпечатком устарел.
+  inputFingerprint String
+
+  player       Player        @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  messages     Message[]
+  analysisRuns AnalysisRun[]
+  handoffs     Handoff[]
+
+  @@index([playerId])
+  @@index([manager])
+}
+
+enum MessageAuthor {
+  player
+  manager
+}
+
+model Message {
+  /// `<dialog_id>:<позиция в исходном массиве с нуля>`
+  id        String        @id
+  dialogId  String
+  position  Int
+  author    MessageAuthor
+  /// Строка времени из файла без изменений.
+  sentAtRaw String
+  /// Значение только для сортировки.
+  sentAt    DateTime
+  text      String
+
+  dialog            Dialog              @relation(fields: [dialogId], references: [id], onDelete: Cascade)
+  situationEvidence SituationEvidence[]
+  noteEvidence      NoteEvidence[]
+
+  @@unique([dialogId, position])
+}
+
+// ---------- AI-анализ ----------
+
+enum AnalysisStatus {
+  running
+  completed
+  error
+}
+
+enum ReplyStatus {
+  needs_reply
+  needs_follow_up
+  no_action
+}
+
+model AnalysisRun {
+  id               Int            @id @default(autoincrement())
+  dialogId         String
+  status           AnalysisStatus @default(running)
+  inputFingerprint String
+  model            String
+  promptVersion    String
+  summary          String?
+  replyStatus      ReplyStatus?
+  errorMessage     String?
+  startedAt        DateTime       @default(now())
+  finishedAt       DateTime?
+
+  dialog       Dialog        @relation(fields: [dialogId], references: [id], onDelete: Cascade)
+  situations   Situation[]
+  replyOptions ReplyOption[]
+  steps        ActionStep[]
+  qualityNotes QualityNote[]
+
+  @@index([dialogId, id])
+}
+
+enum SituationType {
+  stop_or_limit_request
+  gambling_risk
+  payment_problem
+  churn_threat
+  account_rules
+  broken_promise
+  unanswered_request
+  opt_out
+  engagement
+  other
+}
+
+enum SituationStatus {
+  open
+  resolved
+}
+
+model Situation {
+  id            Int             @id @default(autoincrement())
+  analysisRunId Int
+  type          SituationType
+  status        SituationStatus
+  summary       String
+
+  analysisRun AnalysisRun         @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  evidence    SituationEvidence[]
+
+  @@index([analysisRunId])
+}
+
+model SituationEvidence {
+  situationId Int
+  messageId   String
+
+  situation Situation @relation(fields: [situationId], references: [id], onDelete: Cascade)
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([situationId, messageId])
+}
+
+model ReplyOption {
+  id             Int       @id @default(autoincrement())
+  analysisRunId  Int
+  position       Int
+  approach       String
+  text           String
+  /// Готовый шаблон вместо текста AI: включён режим ограничения.
+  isSafeTemplate Boolean   @default(false)
+  /// Текст, который менеджер фактически использовал после правок.
+  usedText       String?
+  usedAt         DateTime?
+
+  analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+
+  @@unique([analysisRunId, position])
+}
+
+// ---------- Работа менеджера ----------
+
+enum StepKind {
+  reply
+  check
+  handoff
+  follow_up
+}
+
+enum StepStatus {
+  todo
+  done
+  skipped
+}
+
+enum Department {
+  payments
+  verification
+  support
+  responsible_gaming
+  risk_compliance
+  team_lead
+}
+
+model ActionStep {
+  id            Int         @id @default(autoincrement())
+  analysisRunId Int
+  position      Int
+  kind          StepKind
+  text          String
+  department    Department?
+  handoffText   String?
+  status        StepStatus  @default(todo)
+  updatedAt     DateTime    @updatedAt
+
+  analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  handoff     Handoff?
+
+  @@unique([analysisRunId, position])
+}
+
+enum HandoffStatus {
+  open
+  in_progress
+  resolved
+}
+
+/// Передача в отдел хранится отдельно от анализа и переживает его повтор.
+model Handoff {
+  id         Int           @id @default(autoincrement())
+  playerId   String
+  dialogId   String?
+  stepId     Int?          @unique
+  department Department
+  text       String
+  status     HandoffStatus @default(open)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  player Player      @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  dialog Dialog?     @relation(fields: [dialogId], references: [id], onDelete: SetNull)
+  step   ActionStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([playerId])
+  @@index([status])
+}
+
+/// Отметка о проверке сигнала профиля. Новый отпечаток данных требует новой проверки.
+model SignalCheck {
+  id          Int        @id @default(autoincrement())
+  playerId    String
+  rule        String
+  fingerprint String
+  status      StepStatus @default(todo)
+  updatedAt   DateTime   @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, rule, fingerprint])
+}
+
+// ---------- Проверка тимлида ----------
+
+enum NoteKind {
+  issue
+  strength
+}
+
+enum NoteCategory {
+  clarity
+  tone
+  speed
+  follow_through
+  responsible_play
+  personalization
+  other
+}
+
+model QualityNote {
+  id            Int          @id @default(autoincrement())
+  analysisRunId Int
+  kind          NoteKind
+  category      NoteCategory
+  summary       String
+  explanation   String
+
+  analysisRun AnalysisRun    @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  evidence    NoteEvidence[]
+  review      Review?
+
+  @@index([analysisRunId])
+}
+
+model NoteEvidence {
+  noteId    Int
+  messageId String
+
+  note    QualityNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  message Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, messageId])
+}
+
+enum ReviewDecision {
+  accepted
+  rejected
+}
+
+/// Нет записи — решение ещё не принято (pending).
+model Review {
+  noteId    Int            @id
+  decision  ReviewDecision
+  comment   String?
+  updatedAt DateTime       @updatedAt
+
+  note QualityNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+}
