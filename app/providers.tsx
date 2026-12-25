@@ -7,6 +7,7 @@ import { ApiError } from "@/shared/api/client";
 import { useUiStore, useUiStoreReady } from "@/shared/store/ui-store";
 import { HintLayer } from "@/shared/ui/hint";
 import { Toaster } from "@/shared/ui/toast";
+import { Tour } from "@/views/tour/tour";
 
 function createQueryClient() {
   return new QueryClient({
@@ -50,6 +51,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <HintLayer>
         {children}
+        <Tour />
         <Toaster />
       </HintLayer>
     </QueryClientProvider>

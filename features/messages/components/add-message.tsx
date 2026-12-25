@@ -76,6 +76,7 @@ export function AddMessage({ playerId, dialogId, manager }: Props) {
     <form
       className={styles.composer}
       aria-label="Новое сообщение"
+      data-tour="composer"
       onSubmit={(event) => {
         event.preventDefault();
         send();

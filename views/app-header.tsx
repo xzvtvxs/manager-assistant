@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { formatDate } from "@/shared/lib/format-date";
+import { Button } from "@/shared/ui/button";
 import { Hint } from "@/shared/ui/hint";
 import { ThemeSelect } from "@/shared/ui/theme-select";
 import styles from "./app-header.module.css";
+import { useTourStore } from "./tour/tour-store";
 
 const SECTIONS = [
   { href: "/", title: "Рабочее место", hint: "Кому ответить, переписка с игроком и советы AI." },
@@ -24,6 +26,7 @@ interface Props {
 /** Общий хедер всех страниц: разделы слева, настройки справа. */
 export function AppHeader({ asOf, children }: Props) {
   const pathname = usePathname();
+  const openTour = useTourStore((state) => state.open);
   const headerRef = useRef<HTMLElement>(null);
 
   // Высота зависит от переносов строк, а от неё — где останавливаются другие прилипающие блоки.
@@ -44,7 +47,7 @@ export function AppHeader({ asOf, children }: Props) {
         </span>
         VIP Assistant
       </span>
-      <nav className={styles.nav} aria-label="Разделы">
+      <nav className={styles.nav} data-tour="sections" aria-label="Разделы">
         {SECTIONS.map(({ href, title, hint }) => (
           <Link
             key={href}
@@ -57,7 +60,7 @@ export function AppHeader({ asOf, children }: Props) {
           </Link>
         ))}
       </nav>
-      <div className={styles.controls}>
+      <div className={styles.controls} data-tour="settings">
         {asOf && (
           <span className={styles.date}>
             <Hint text="Приложение считает этот день сегодняшним, когда напоминает о делах, днях рождения и контактах за неделю. Чтобы обновить дату, загрузите новые файлы.">
@@ -67,6 +70,13 @@ export function AppHeader({ asOf, children }: Props) {
         )}
         {children}
         <ThemeSelect />
+        <Button
+          aria-haspopup="dialog"
+          data-hint="Короткое знакомство с сайтом: покажем каждую зону и объясним, зачем она нужна."
+          onClick={openTour}
+        >
+          Как это работает
+        </Button>
       </div>
     </header>
   );

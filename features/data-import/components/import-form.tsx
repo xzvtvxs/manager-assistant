@@ -18,7 +18,7 @@ export function ImportForm() {
   });
 
   return (
-    <section className={styles.section} aria-labelledby="import-title">
+    <section className={styles.section} aria-labelledby="import-title" data-tour="import">
       <h2 id="import-title">
         <Hint text="Выберите оба файла. Можно загружать их повторно: данные обновятся, дублей не будет. Если в файле ошибка, всё останется как было.">
           Загрузка данных

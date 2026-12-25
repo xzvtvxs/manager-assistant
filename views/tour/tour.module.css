@@ -1,0 +1,109 @@
+/* Прозрачный слой во весь экран: страница под ним видна, но не нажимается. */
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+}
+
+.layer::backdrop {
+  background: none;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 55%);
+}
+
+/* Затемняет всё, кроме самой зоны. */
+.spot {
+  position: absolute;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 55%);
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 18px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 30%);
+  font-size: 14px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.text h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.note {
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--medium-soft);
+  color: var(--medium);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.skip {
+  margin-right: auto;
+}
+
+@media (max-width: 700px) {
+  .card {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .text h2 {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spot {
+    transition:
+      left 0.2s,
+      top 0.2s,
+      width 0.2s,
+      height 0.2s;
+  }
+}

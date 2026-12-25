@@ -39,7 +39,7 @@ export function AssistantPanel({ player, dialog, role, onOpenMessage }: Props) {
   const active = sections.find(({ id }) => id === selectedId) ?? sections[0];
 
   return (
-    <aside ref={panel} className={styles.panel} aria-label="Ассистент">
+    <aside ref={panel} className={styles.panel} aria-label="Ассистент" data-tour="assistant">
       <Tabs
         label="Разделы ассистента"
         tabs={sections}

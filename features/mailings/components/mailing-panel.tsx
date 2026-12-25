@@ -43,7 +43,7 @@ export function MailingPanel({ manager }: { manager: string | null }) {
   };
 
   return (
-    <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title">
+    <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title" data-tour="mailing">
       <div>
         <h2 id="mailing-title">
           <Hint text="Одно сообщение сразу многим игрокам. Выберите получателей, напишите текст и отправьте: он появится в чатах этого приложения.">

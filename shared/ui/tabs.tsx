@@ -54,6 +54,7 @@ export function Tabs<Id extends string>({ label, tabs, activeId, onChange, heade
               role="tab"
               className={styles.tab}
               data-hint={hint}
+              data-tour={`tab-${id}`}
               aria-selected={id === activeId}
               aria-controls={panelId(id)}
               aria-label={openCount > 0 ? `${title}, открыто: ${openCount}` : undefined}

@@ -13,7 +13,7 @@ interface Props {
 
 export function TeamTable({ managers, selected, onSelect }: Props) {
   return (
-    <section className={styles.section} aria-labelledby="team-title">
+    <section className={styles.section} aria-labelledby="team-title" data-tour="team">
       <h2 id="team-title">
         <Hint text="Сколько работы у каждого менеджера и что ещё не закрыто.">Команда</Hint>
       </h2>

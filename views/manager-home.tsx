@@ -44,7 +44,7 @@ export function ManagerHome({ manager, queue, tab, onTabChange, onOpenPlayer }: 
     .sort((a, b) => b.waitingMinutes! - a.waitingMinutes!);
 
   return (
-    <div className={styles.home}>
+    <div className={styles.home} data-tour="home">
       <Tabs
         label="Дела менеджера"
         activeId={tab}

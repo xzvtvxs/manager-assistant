@@ -46,6 +46,7 @@ export function PlayerProfile({ profile, defaultOpen }: { profile: Profile; defa
   return (
     <Accordion
       className={styles.details}
+      data-tour="profile"
       defaultOpen={defaultOpen}
       hint="Главное об игроке. Нажмите, чтобы увидеть депозиты, выводы, бонусы и другие данные."
       title={`Профиль: ${text(profile.brand)} · ${text(profile.status)} · аккаунт ${text(profile.accountStatus)}`}

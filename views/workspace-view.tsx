@@ -108,7 +108,7 @@ export function WorkspaceView() {
           } as CSSProperties
         }
       >
-        <nav className={styles.panel} aria-label="Очередь">
+        <nav className={styles.panel} aria-label="Очередь" data-tour="queue">
           {(isPending || (isPlaceholderData && !error)) && (
             <Loader className={styles.placeholder}>Загружаем очередь…</Loader>
           )}
@@ -193,7 +193,7 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
   const isFiltered = level !== null || onlyWaiting || channels.length > 0;
   return (
     <>
-      <div className={styles.panelHeader}>
+      <div className={styles.panelHeader} data-tour="filters">
         <h2>
           <Hint text="Игроки, которым нужно ваше внимание. Самые срочные — сверху. Когда все дела закрыты, игрок исчезает из очереди.">
             Очередь · {data.items.length}

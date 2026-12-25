@@ -59,7 +59,7 @@ export function TeamNotes({ notes, onOpen }: { notes: TeamNote[]; onOpen: OpenPl
   );
 
   return (
-    <section className={styles.section} aria-labelledby="team-notes-title">
+    <section className={styles.section} aria-labelledby="team-notes-title" data-tour="quality">
       <h2 id="team-notes-title">
         <Hint text="Что менеджеры сделали хорошо, а что могли лучше, по мнению AI. Нажмите на строку, чтобы открыть игрока и решить, согласны ли вы.">
           Качество ответов · {shown.length}

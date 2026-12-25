@@ -83,6 +83,11 @@ a {
   outline-offset: 2px;
 }
 
+/* Зоны, которые показывает тур, не прячутся под прилипшим хедером. */
+[data-tour] {
+  scroll-margin-top: calc(var(--header-visible) + 12px);
+}
+
 /* Заголовок страницы для программ чтения с экрана, когда на экране его заменяет меню. */
 .visually-hidden {
   position: absolute;

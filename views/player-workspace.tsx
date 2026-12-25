@@ -68,7 +68,7 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
 
   return (
     <>
-      <section className={cn(styles.panel, styles.chat)} aria-labelledby="player-title">
+      <section className={cn(styles.panel, styles.chat)} aria-labelledby="player-title" data-tour="chat">
         <header className={styles.panelHeader}>
           <RenamePlayer playerId={profile.id} titleId="player-title" />
           {dialogs.length > 1 ? (

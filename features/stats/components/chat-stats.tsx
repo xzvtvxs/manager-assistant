@@ -23,7 +23,7 @@ export function ChatStats({ stats }: { stats: Stats }) {
   const ofAnalyzed = `из ${analyzed} разобранных`;
 
   return (
-    <div className={styles.dashboard}>
+    <div className={styles.dashboard} data-tour="stats">
       <dl className={styles.tiles}>
         <StatTile title="Чаты" hint="Сколько всего чатов, где есть хотя бы одно сообщение." value={chats}>
           Игроков: {players}

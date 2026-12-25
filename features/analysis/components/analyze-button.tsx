@@ -23,7 +23,7 @@ export function AnalyzeButton() {
   const failure = start.error ?? retry.error;
 
   return (
-    <section className={styles.section} aria-labelledby="analysis-title">
+    <section className={styles.section} aria-labelledby="analysis-title" data-tour="analysis">
       <h2 id="analysis-title">
         <Hint text="AI читает переписки, объясняет, что происходит, и предлагает ответы и план действий. Игрокам он ничего не отправляет.">AI-анализ</Hint>
       </h2>
