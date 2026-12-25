@@ -1,0 +1,171 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  font-size: 14px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-column: 1 / -1;
+  gap: 16px;
+}
+
+/* Число стоит вплотную к названию, поэтому промежуток карточки не нужен. */
+.tiles .tile {
+  gap: 0;
+}
+
+.tile dd {
+  display: flex;
+  flex-direction: column;
+}
+
+.value {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card h2 {
+  font-size: 16px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--series-player);
+}
+
+.manager {
+  background: var(--series-manager);
+}
+
+.swatchMuted {
+  background: var(--series-muted);
+}
+
+/* Снизу место для дат, слева — для чисел шкалы. */
+.chart {
+  position: relative;
+  padding: 8px 0 24px 32px;
+}
+
+.grid {
+  position: absolute;
+  inset: 8px 0 24px 32px;
+}
+
+.tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+  text-indent: -28px;
+}
+
+.days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  height: 200px;
+  list-style: none;
+}
+
+.days li {
+  position: relative;
+  min-width: 0;
+}
+
+.day {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.day:hover {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+}
+
+.column {
+  flex: 0 1 20px;
+  border-radius: 4px 4px 0 0;
+  background: var(--series-player);
+}
+
+.column.manager {
+  background: var(--series-manager);
+}
+
+.dayLabel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+td.barCell {
+  width: 45%;
+}
+
+.track {
+  display: flex;
+  gap: 2px;
+}
+
+.bar {
+  height: 14px;
+  background: var(--series-player);
+}
+
+.bar:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.barMuted {
+  background: var(--series-muted);
+}
+
+@media (max-width: 800px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Подписи дат не помещаются рядом. */
+  .days li:nth-last-child(even) .dayLabel {
+    display: none;
+  }
+}
