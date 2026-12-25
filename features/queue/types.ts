@@ -43,5 +43,5 @@ export interface QueueResponse {
   managers: string[];
   items: QueueItem[];
   /** Все игроки базы: поиск находит и тех, кого нет в очереди. */
-  players: { playerId: string; managers: string[] }[];
+  players: { playerId: string; managers: string[]; dialogs: { channel: string }[] }[];
 }

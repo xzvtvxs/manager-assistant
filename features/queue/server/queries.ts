@@ -3,6 +3,7 @@ import { analysisState, closeInterruptedRuns, latestCompletedRunIds } from "@/fe
 import { restrictionReasons } from "@/features/analysis/server/safety";
 import { contactWeek, isSelfExcluded, weekStatus } from "@/features/contacts/calculate";
 import { currentReplyStatus, waitingSince } from "@/features/dialogs/waiting";
+import { withoutMailings } from "@/features/mailings/message-id";
 import { SIGNALS, type PriorityLevel } from "@/features/signals/criteria";
 import { profileSignals } from "@/features/signals/rules";
 import { appNow } from "@/shared/server/app-clock";
@@ -20,7 +21,7 @@ const playerInclude = {
     include: {
       messages: {
         orderBy: [{ sentAt: "desc" }, { position: "desc" }],
-        select: { author: true, sentAt: true, sentAtRaw: true, addedAt: true },
+        select: { id: true, author: true, sentAt: true, sentAtRaw: true, addedAt: true },
       },
       analysisRuns: { orderBy: { id: "desc" }, take: 1 },
     },
@@ -58,7 +59,7 @@ function waitingMinutes(
 ): number | null {
   if (isSelfExcluded(player.accountStatus)) return null;
   const since = dialogs.flatMap(({ dialog, run, state }) => {
-    const messages = dialog.messages.toReversed();
+    const messages = withoutMailings(dialog.messages).reverse();
     const status = state === "completed" ? currentReplyStatus(run, messages.at(-1)) : null;
     return waitingSince(messages, status)?.getTime() ?? [];
   });
@@ -178,6 +179,10 @@ export async function getQueue(
     asOf: lastImport.asOf,
     managers: [...new Set(players.flatMap(managersOf))].sort((a, b) => a.localeCompare(b, "ru")),
     items,
-    players: players.map((player) => ({ playerId: player.id, managers: managersOf(player) })),
+    players: players.map((player) => ({
+      playerId: player.id,
+      managers: managersOf(player),
+      dialogs: player.dialogs.map(({ channel }) => ({ channel })),
+    })),
   };
 }

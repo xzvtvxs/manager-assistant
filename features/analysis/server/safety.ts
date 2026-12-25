@@ -9,6 +9,7 @@ export type RestrictionReason =
   | "self_excluded"
   | "limit_set"
   | "stop_or_limit_request"
+  | "return_to_play"
   | "gambling_risk"
   | "frequent_small_deposits";
 
@@ -32,6 +33,8 @@ export function restrictionReasons(
   return [
     ...(accountStatus === "self_excluded" || accountStatus === "limit_set" ? [accountStatus] : []),
     ...(has("stop_or_limit_request") ? ["stop_or_limit_request" as const] : []),
+    // Желание вернуться не снимает ограничение: решает отдел ответственной игры.
+    ...(has("return_to_play") ? ["return_to_play" as const] : []),
     ...(has("gambling_risk") ? ["gambling_risk" as const] : []),
     ...(hasFrequentSmallDeposits(player) ? ["frequent_small_deposits" as const] : []),
   ] as RestrictionReason[];
@@ -131,10 +134,12 @@ export function applySafetyRules(
     const department = ISSUE_DEPARTMENTS[type];
     return department ? [handoff(SAFE_STEPS.handoffIssue, department, `${sentence(summary)} Уточнить: статус и срок решения.`)] : [];
   });
-  const stopRequested = isOpen("stop_or_limit_request");
+  // Игрок передумал: подтверждать блокировку в ответ на это сообщение уже нельзя.
+  const wantsReturn = isOpen("return_to_play");
+  const stopRequested = isOpen("stop_or_limit_request") && !wantsReturn;
   // Без ответа здесь обычно остаётся просьба остановиться или дать бонус. «Уточняю ваш вопрос» на неё не годится.
   const hasIssue =
-    issueSteps.length > 0 || (!stopRequested && !isOpen("gambling_risk") && isOpen("unanswered_request"));
+    issueSteps.length > 0 || (!stopRequested && !wantsReturn && !isOpen("gambling_risk") && isOpen("unanswered_request"));
 
   if (reasons.includes("self_excluded")) {
     return { replies: [], steps: [step("check", SAFE_STEPS.selfExcluded), ...issueSteps] };
@@ -158,18 +163,22 @@ export function applySafetyRules(
   }
 
   const replies = [
+    ...(wantsReturn ? [template("returnToPlay", language), template("returnCheckIn", language)] : []),
     ...(stopRequested ? [template("stop", language)] : []),
     ...(hasIssue ? [template("issue", language)] : []),
-    ...(stopRequested ? [] : [template("care", language), template("pause", language)]),
+    ...(stopRequested || wantsReturn ? [] : [template("care", language), template("pause", language)]),
   ];
   return {
     replies,
     steps: [
       ...promoSteps,
+      ...(wantsReturn ? [step("check", SAFE_STEPS.returnToPlay)] : []),
       handoff(
-        SAFE_STEPS.handoffResponsible,
+        wantsReturn ? SAFE_STEPS.handoffReturn : SAFE_STEPS.handoffResponsible,
         "responsible_gaming",
-        `${sentence(output.summary)} Уточнить: какие меры нужны и кто сообщит о них игроку.`,
+        `${sentence(output.summary)} Уточнить: ${
+          wantsReturn ? "была ли оформлена блокировка, можно ли игроку продолжать" : "какие меры нужны"
+        } и кто сообщит об этом игроку.`,
       ),
       step("reply", SAFE_STEPS.reply),
       ...issueSteps,

@@ -75,7 +75,7 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
         onSuccess: ({ id }) => {
           setIsConfirming(false);
           onSaved(id, isConfirmed);
-          showToast(isConfirmed ? `Рассылка № ${id} подготовлена` : "Черновик сохранён");
+          showToast(isConfirmed ? `Рассылка № ${id} отправлена в чаты` : "Черновик сохранён");
         },
       },
     );
@@ -135,11 +135,11 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
       <div className={styles.actions}>
         <Button
           variant="primary"
-          data-hint="Приложение подготовит текст для каждого игрока и добавит рассылку в журнал. Игрокам ничего не отправится."
+          data-hint="Каждый игрок получит свой текст в чате выбранного канала. Если такого чата ещё нет, он появится."
           disabled={isPending || selected.length === 0 || problems.size > 0}
           onClick={() => setIsConfirming(true)}
         >
-          Подготовить рассылку
+          Отправить в чаты
         </Button>
         <Button
           data-hint="Сохранить текст и получателей, чтобы вернуться к ним позже."
@@ -163,7 +163,7 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
       </div>
       {isConfirming && (
         <Modal
-          title="Подготовить рассылку?"
+          title="Отправить рассылку в чаты?"
           isBusy={isPending}
           onClose={() => setIsConfirming(false)}
           actions={
@@ -172,14 +172,14 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
                 Отмена
               </Button>
               <Button variant="primary" isLoading={isPending} onClick={() => save(true)}>
-                Подтвердить
+                Отправить
               </Button>
             </>
           }
         >
           <p>
-            Получателей: {selected.length} ({channelSummary(Object.values(value.recipients))}). После подтверждения текст и
-            список изменить нельзя.
+            Получателей: {selected.length} ({channelSummary(Object.values(value.recipients))}). Сообщения сразу
+            появятся в чатах, изменить текст и список будет нельзя.
           </p>
           <ErrorMessage error={error} />
         </Modal>

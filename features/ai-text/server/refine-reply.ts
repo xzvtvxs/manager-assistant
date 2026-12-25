@@ -1,11 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { latestCompletedRunIds } from "@/features/analysis/server/queries";
-import { restrictionReasons } from "@/features/analysis/server/safety";
 import { AppError } from "@/shared/server/errors";
 import type { PrismaClient } from "@/shared/server/generated/prisma/client";
 import { toLlmError, type GenerateJson } from "@/shared/server/llm";
 import type { RefineRequest } from "../schemas";
+import { isFreeTextForbidden } from "./free-text";
 
 const INSTRUCTIONS = `Ты помогаешь VIP-менеджеру онлайн-казино поправить черновик ответа игроку. Перепиши draft так, как просит request.
 
@@ -42,15 +41,7 @@ export async function refineReply(
   if (!reply) throw new AppError("not_found", "Вариант ответа не найден.", 404);
 
   const { dialog } = reply.analysisRun;
-  const situations = await db.situation.findMany({
-    where: { analysisRunId: { in: await latestCompletedRunIds(db) }, analysisRun: { dialog: { playerId: dialog.playerId } } },
-    select: { type: true },
-  });
-  const isRestricted =
-    reply.isSafeTemplate ||
-    restrictionReasons(dialog.player, situations).length > 0 ||
-    situations.some(({ type }) => type === "opt_out");
-  if (isRestricted) {
+  if (reply.isSafeTemplate || (await isFreeTextForbidden(db, dialog.player))) {
     throw new AppError("refine_forbidden", "Для этого игрока действует ограничение: AI не меняет безопасный текст.", 409);
   }
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { inputFingerprint } from "@/features/analysis/server/input-fingerprint";
+import { mailingIdOf } from "@/features/mailings/message-id";
 import { appNow, momentAfter } from "@/shared/server/app-clock";
 import { AppError } from "@/shared/server/errors";
 import type { Prisma, PrismaClient } from "@/shared/server/generated/prisma/client";
@@ -26,7 +27,7 @@ async function refreshFingerprint(tx: Tx, dialogId: string): Promise<void> {
 /** Добавляет в конец переписки сообщение, которого нет в файлах. */
 export async function appendMessage(
   tx: Tx,
-  { dialogId, author, text }: { dialogId: string; author: MessageAuthor; text: string },
+  { id = `manual-${randomUUID()}`, dialogId, author, text }: { id?: string; dialogId: string; author: MessageAuthor; text: string },
 ): Promise<{ id: string }> {
   const [lastImport, bounds] = await Promise.all([
     tx.importRun.findFirst({ orderBy: { id: "desc" } }),
@@ -36,7 +37,7 @@ export async function appendMessage(
   const { raw, date } = momentAfter(appNow(lastImport.asOf), bounds._max.sentAt ?? undefined);
   const message = await tx.message.create({
     data: {
-      id: `manual-${randomUUID()}`,
+      id,
       dialogId,
       position: Math.max(MANUAL_POSITION, (bounds._max.position ?? 0) + 1),
       author,
@@ -79,10 +80,17 @@ export async function addMessage(db: PrismaClient, input: NewMessage): Promise<{
 /** Удалить можно только то, что добавлено в приложении. Отметка об отправленном ответе тогда снимается. */
 export async function deleteMessage(db: PrismaClient, id: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const message = await tx.message.findUnique({ where: { id }, select: { dialogId: true, addedAt: true } });
+    const message = await tx.message.findUnique({ where: { id }, select: { dialogId: true, addedAt: true, dialog: { select: { playerId: true } } } });
     if (!message) throw notFound("Сообщение не найдено.");
     if (!message.addedAt) throw new AppError("message_imported", "Сообщение из файла удалить нельзя.", 409);
     await tx.replyOption.updateMany({ where: { usedMessageId: id }, data: { usedText: null, usedAt: null } });
+    const mailingId = mailingIdOf(id);
+    if (mailingId !== null) {
+      await tx.mailingRecipient.updateMany({
+        where: { mailingId, playerId: message.dialog.playerId },
+        data: { sentAt: null },
+      });
+    }
     await tx.message.delete({ where: { id } });
     await refreshFingerprint(tx, message.dialogId);
   });

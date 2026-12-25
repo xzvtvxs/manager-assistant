@@ -1,7 +1,8 @@
 import "server-only";
 import { analysisState, closeInterruptedRuns } from "@/features/analysis/server/queries";
 import { isAdviceUnsafe, restrictionReasons } from "@/features/analysis/server/safety";
-import { contactWeek } from "@/features/contacts/calculate";
+import { contactWeek, splitContacts } from "@/features/contacts/calculate";
+import { isMailingMessage, withoutMailings } from "@/features/mailings/message-id";
 import { SITUATION_LEVELS } from "@/features/queue/priority";
 import { toReminderView } from "@/features/reminders/server/queries";
 import { profileSignals } from "@/features/signals/rules";
@@ -55,6 +56,8 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
   const allSituations = analyzed.flatMap(({ run }) => run?.situations ?? []);
   const restrictions = restrictionReasons(profile, allSituations);
 
+  const allMessages = dialogs.flatMap(({ messages }) => messages);
+
   return {
     profile,
     restrictions,
@@ -68,9 +71,8 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
     reminders: reminders.map(toReminderView),
     playerNotes: notes.map(({ id, author, text, createdAt }) => ({ id, author, text, createdAt: createdAt.toISOString() })),
     asOf: lastImport?.asOf ?? null,
-    contactWeek:
-      lastImport &&
-      contactWeek(dialogs.flatMap(({ messages }) => messages), profile.accountStatus, lastImport.asOf),
+    contactWeek: lastImport && contactWeek(allMessages, profile.accountStatus, lastImport.asOf),
+    contacts: splitContacts(allMessages),
     dialogs: analyzed.map(({ dialog, run }) => {
       const [lastRun] = dialog.analysisRuns;
       const adviceHidden =
@@ -86,12 +88,13 @@ export async function getPlayerDetails(db: PrismaClient, playerId: string): Prom
           sentAt: sentAtRaw,
           text,
           isManual: addedAt !== null,
+          isMailing: isMailingMessage({ id }),
         })),
         analysisState: analysisState(dialog.inputFingerprint, lastRun),
         analysisError: lastRun?.errorMessage ?? null,
         analysis: run && {
           summary: run.summary,
-          replyStatus: currentReplyStatus(run, dialog.messages.at(-1)),
+          replyStatus: currentReplyStatus(run, withoutMailings(dialog.messages).at(-1)),
           situations: run.situations.map(({ id, type, status, summary, evidence }) => ({
             id,
             type,

@@ -11,6 +11,16 @@ export const SAFE_REPLIES = {
     ru: "Спасибо, что сказали об этом. Передаю вашу просьбу профильной команде и вернусь с подтверждением [уточнить срок]. Бонусы и предложения присылать не буду. Если захочется с кем-то поговорить, пришлю контакты бесплатной помощи [уточнить контакты для региона].",
     en: "Thank you for telling me. I'm passing your request to the right team and will come back with a confirmation [уточнить срок]. I won't send you any bonuses or offers. If you'd like to talk to someone, I can share free support contacts [уточнить контакты для региона].",
   },
+  returnToPlay: {
+    approach: "Принять желание вернуться и передать на решение",
+    ru: "Вижу, что вы передумали и хотите продолжить. Недавно вы просили остановиться, поэтому такое решение принимает профильная команда. Передаю ей ваше сообщение и вернусь с ответом [уточнить срок]. Торопиться некуда, можно спокойно всё обдумать.",
+    en: "I see you've changed your mind and want to continue. You recently asked to stop, so this decision is made by our specialist team. I'm passing your message to them and will come back with an answer [уточнить срок]. There's no rush, please take your time to think it over.",
+  },
+  returnCheckIn: {
+    approach: "Спросить, что изменилось",
+    ru: "Спасибо, что написали. Недавно вы говорили, что вам нужно остановиться, и мне важно убедиться, что с вами всё в порядке. Расскажете, что изменилось? Если захотите оставить паузу или поставить лимит, я передам просьбу профильной команде.",
+    en: "Thanks for your message. You recently told me you needed to stop, and I want to make sure you're okay. Would you like to share what has changed? If you'd rather keep the break or set a limit, I'll pass that to the right team.",
+  },
   issue: {
     approach: "Ответить на вопрос без предложений",
     ru: "Вижу ваш вопрос и уточняю его у профильного отдела. Вернусь с ответом [уточнить срок].",
@@ -37,6 +47,8 @@ export const SAFE_STEPS = {
   noPromo: "Не предлагать бонусы и депозиты, проверить, что промо-рассылки отключены",
   selfExcluded: "Проверить, что самоисключение действует и рассылки отключены. Игроку не писать",
   limitActive: "Проверить, что лимит или самоисключение действует",
+  returnToPlay: "Не обещать доступ к игре и не поощрять возврат, пока решение не примет отдел ответственной игры",
+  handoffReturn: "Передать желание игрока вернуться в отдел ответственной игры",
   reply: "Ответить игроку по готовому шаблону",
   handoffResponsible: "Передать случай в отдел ответственной игры",
   handoffIssue: "Передать вопрос игрока в профильный отдел",

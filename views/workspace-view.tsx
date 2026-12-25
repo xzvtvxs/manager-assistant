@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from "react";
 import { useAliases } from "@/features/aliases/api";
 import { PlayerName } from "@/features/aliases/components/player-name";
 import { queueQuery } from "@/features/queue/api";
+import { channelOptions, channelTitles, matchesChannels } from "@/features/queue/channels";
 import { QueueList } from "@/features/queue/components/queue-list";
 import { searchPlayers } from "@/features/queue/search";
 import type { QueueResponse } from "@/features/queue/types";
@@ -17,6 +18,7 @@ import { ErrorMessage } from "@/shared/ui/error-message";
 import { Hint } from "@/shared/ui/hint";
 import { Input } from "@/shared/ui/input";
 import { Loader } from "@/shared/ui/loader";
+import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { Select, toOptions, type SelectOption } from "@/shared/ui/select";
 import { TextLink } from "@/shared/ui/text-link";
 import { AppHeader } from "./app-header";
@@ -155,6 +157,7 @@ interface QueueProps {
 function Queue({ data, manager, role, selectedId }: QueueProps) {
   const [level, setLevel] = useState<PriorityLevel | null>(null);
   const [onlyWaiting, setOnlyWaiting] = useState(false);
+  const [channels, setChannels] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const aliases = useAliases();
 
@@ -175,7 +178,10 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
   const items =
     found?.inQueue ??
     data.items.filter(
-      (item) => (!level || item.level === level) && (!onlyWaiting || item.waitingMinutes !== null),
+      (item) =>
+        (!level || item.level === level) &&
+        (!onlyWaiting || item.waitingMinutes !== null) &&
+        matchesChannels(item, channels),
     );
   const levelOptions: SelectOption<PriorityLevel | "">[] = [
     { value: "", label: "Любая" },
@@ -184,7 +190,7 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
       label: `${LEVEL_TITLES[value]} (${data.items.filter((item) => item.level === value).length})`,
     })),
   ];
-  const isFiltered = level !== null || onlyWaiting;
+  const isFiltered = level !== null || onlyWaiting || channels.length > 0;
   return (
     <>
       <div className={styles.panelHeader}>
@@ -227,6 +233,19 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
             Ждут ответа · {waitingCount}
           </Button>
         </form>
+        <SegmentedControl
+          label="Мессенджеры"
+          options={channelOptions(data.items, channels).map((option) => ({
+            ...option,
+            hint: "Показать игроков с чатом в этом мессенджере. Можно выбрать несколько, повторное нажатие снимает выбор.",
+          }))}
+          selected={channels}
+          onToggle={(channel) =>
+            setChannels((current) =>
+              current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel],
+            )
+          }
+        />
       </div>
       {items.length > 0 ? (
         <QueueList items={items} selectedId={selectedId} showManagers={!manager} onSelect={openPlayer} />
@@ -238,6 +257,7 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
             onClick={() => {
               setLevel(null);
               setOnlyWaiting(false);
+              setChannels([]);
             }}
           >
             Показать всех
@@ -251,9 +271,10 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
       {found && found.others.length > 0 && (
         <section className={styles.others} aria-label="Не в очереди">
           <h3>Не в очереди</h3>
-          {found.others.map(({ playerId, managers }) => (
+          {found.others.map(({ playerId, managers, ...player }) => (
             <Button key={playerId} aria-pressed={playerId === selectedId} onClick={() => openPlayer(playerId)}>
               <PlayerName playerId={playerId} />
+              {channelTitles(player).map((title) => ` · ${title}`)}
               {managers.length > 0 && ` · ${managers.join(", ")}`}
             </Button>
           ))}

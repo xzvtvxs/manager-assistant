@@ -78,7 +78,9 @@ test("в списке все игроки базы, карточка показ�
   expect(week("P1013")).toMatchObject({ contacts: [{ number: 3, hasPlayerMessage: false }], previousCount: 2 });
   expect(week("P1041")).toMatchObject({ contacts: [], previousCount: 0, lastContactAt: null });
   expect(players.filter(({ isForbidden }) => isForbidden)).toHaveLength(1);
-  expect(week("P1013")).toMatchObject((await getPlayerDetails(db, "P1013")).contactWeek!);
+  const details = await getPlayerDetails(db, "P1013");
+  expect(week("P1013")).toMatchObject(details.contactWeek!);
+  expect(details.contacts.map(({ number }) => number)).toEqual([1, 2, 3]);
 
   // Метка в очереди совпадает со списком.
   const { items } = await getQueue(db);

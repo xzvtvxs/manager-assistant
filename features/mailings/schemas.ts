@@ -13,14 +13,8 @@ export const mailingSchema = z.strictObject({
     .array(z.strictObject({ playerId: z.string().min(1), channel: z.enum(MailingChannel) }))
     .max(10_000)
     .refine((list) => new Set(list.map(({ playerId }) => playerId)).size === list.length),
-  /** false — сохранить черновик. */
+  /** true — сразу отправить в чаты, false — сохранить черновик. */
   isConfirmed: z.boolean(),
 });
 
-export const sentUpdateSchema = z.strictObject({
-  playerIds: z.array(z.string().min(1)).min(1).max(10_000),
-  isSent: z.boolean(),
-});
-
 export type MailingInput = z.infer<typeof mailingSchema>;
-export type SentUpdate = z.infer<typeof sentUpdateSchema>;

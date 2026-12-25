@@ -109,6 +109,13 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
   const signalList = <SignalList playerId={profile.id} signals={signals} />;
   if (dialog && analysis && role === "manager") {
     const { adviceHidden, replies, replyStatus, steps } = analysis;
+    const isOptedOut = player.dialogs.some(({ analysis }) => analysis?.situations.some(({ type }) => type === "opt_out"));
+    const generationBlocked =
+      player.restrictions.length > 0 || isOptedOut
+        ? "Для этого игрока доступны только готовые безопасные тексты: действует ограничение или отказ от рассылок."
+        : dialog.analysisState !== "completed"
+          ? "Перегенерация и новые подходы станут доступны, когда варианты будут обновлены."
+          : null;
     const hiddenNote = (
       <Notice tone="critical" role="note">
         <p>
@@ -128,12 +135,21 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
       {
         id: "reply",
         title: "Ответ",
-        hint: "Готовые варианты сообщения игроку. Число 1 — ни один вариант ещё не отмечен отправленным.",
+        hint: "Готовые варианты сообщения игроку. Число 1 — ни один вариант ещё не добавлен в чат.",
         openCount: awaitsReply ? 1 : 0,
-        content: adviceHidden ? (
-          hiddenNote
-        ) : (
-          <ReplyOptions key={dialog.id} playerId={profile.id} dialogId={dialog.id} replies={replies} />
+        content: (
+          <>
+            {adviceHidden && hiddenNote}
+            <ReplyOptions
+              key={dialog.id}
+              playerId={profile.id}
+              dialogId={dialog.id}
+              replies={replies}
+              isOutdated={dialog.analysisState !== "completed"}
+              isAnalyzing={dialog.analysisState === "running"}
+              generationBlocked={generationBlocked}
+            />
+          </>
         ),
       },
       {

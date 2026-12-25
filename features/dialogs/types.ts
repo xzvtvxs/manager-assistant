@@ -1,6 +1,6 @@
 import type { RestrictionReason } from "@/features/analysis/server/safety";
 import type { AnalysisState } from "@/features/analysis/types";
-import type { ContactWeek } from "@/features/contacts/types";
+import type { Contact, ContactWeek } from "@/features/contacts/types";
 import type { ReminderView } from "@/features/reminders/types";
 import type { PriorityLevel, SignalRule } from "@/features/signals/criteria";
 import type { Player } from "@/shared/server/generated/prisma/client";
@@ -26,6 +26,8 @@ export interface DialogMessage {
   text: string;
   /** Добавлено в приложении, а не из файла. Такое сообщение можно удалить. */
   isManual: boolean;
+  /** Отправлено массовой рассылкой с дашборда. */
+  isMailing: boolean;
 }
 
 export interface SituationView {
@@ -129,6 +131,8 @@ export interface PlayerDetails {
   dialogs: DialogView[];
   /** null — данные ещё не загружены. */
   contactWeek: ContactWeek | null;
+  /** Контакты за всю загруженную историю по порядку. */
+  contacts: Contact[];
   /** Дата «сегодня», YYYY-MM-DD. null — данные ещё не загружены. */
   asOf: string | null;
   /** Невыполненные напоминания, ближайшие сверху. */

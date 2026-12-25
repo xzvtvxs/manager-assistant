@@ -3,12 +3,11 @@ import { Accordion } from "@/shared/ui/accordion";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { ConfirmButton } from "@/shared/ui/confirm-button";
 import { ErrorMessage } from "@/shared/ui/error-message";
 import { Hint } from "@/shared/ui/hint";
-import { copyText } from "@/shared/ui/toast";
-import { deleteDraft, markSent } from "../api";
+import { copyText, showToast } from "@/shared/ui/toast";
+import { deleteDraft, sendMailing } from "../api";
 import { toCsv } from "../csv";
 import { useMailingMutation } from "../hooks";
 import { CHANNEL_TITLES, CHANNELS } from "../labels";
@@ -33,7 +32,7 @@ export function MailingJournal({ mailings, openDraftId, isFormDirty, onOpenDraft
   return (
     <div className={styles.journal}>
       <h3>
-        <Hint text="Черновики и подготовленные рассылки, новые сверху. Отметки об отправке ставите вы.">
+        <Hint text="Черновики и отправленные рассылки, новые сверху.">
           Журнал рассылок
         </Hint>
       </h3>
@@ -104,12 +103,13 @@ function Draft({ mailing, isOpen, isFormDirty, onOpen, onDeleted }: DraftProps) 
 
 function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; confirmedAt: string }) {
   const { id, manager, recipients } = mailing;
-  const { mutate, error, isPending } = useMailingMutation(markSent);
+  const { mutate, error, isPending } = useMailingMutation(sendMailing);
   const sent = recipients.filter(({ sentAt }) => sentAt !== null);
-  const waiting = recipients.filter(({ sentAt, isForbidden }) => sentAt === null && !isForbidden);
+  const allowed = recipients.filter(({ isForbidden }) => !isForbidden);
+  const waiting = allowed.filter(({ sentAt }) => sentAt === null);
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([toCsv(waiting)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([toCsv(allowed)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `mailing-${id}.csv`;
@@ -129,45 +129,39 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
         </span>
       </div>
       <p className={styles.excerpt}>{mailing.textRu || mailing.textEn}</p>
+      {waiting.length > 0 && (
+        <div className={styles.actions}>
+          <Button
+            data-hint="Этих сообщений в чатах ещё нет: рассылку только подготовили или сообщение удалили из переписки."
+            isLoading={isPending}
+            onClick={() => mutate(id, { onSuccess: () => showToast(`Рассылка № ${id} отправлена в чаты`) })}
+          >
+            Отправить в чаты · {waiting.length}
+          </Button>
+        </div>
+      )}
       <Accordion title="Получатели и тексты">
         <div className={styles.channels}>
           <div className={styles.actions}>
             <Button
-              data-hint="Файл с неотправленными сообщениями: игрок, канал и готовый текст. Телефонов и адресов в нём нет."
-              disabled={waiting.length === 0}
+              data-hint="Файл для сервиса рассылок: игрок, канал и готовый текст. Телефонов и адресов в нём нет."
+              disabled={allowed.length === 0}
               onClick={download}
             >
-              Скачать CSV · {waiting.length}
+              Скачать CSV · {allowed.length}
             </Button>
           </div>
           {CHANNELS.map((channel) => {
             const list = recipients.filter((recipient) => recipient.channel === channel);
             if (list.length === 0) return null;
-            const unsent = waiting.filter((recipient) => recipient.channel === channel);
             return (
               <section key={channel} className={styles.field}>
-                <div className={styles.actions}>
-                  <h4>
-                    {CHANNEL_TITLES[channel]} · {list.length}
-                  </h4>
-                  {unsent.length > 0 && (
-                    <Button
-                      data-hint="Нажмите, когда отправите все сообщения этого канала."
-                      disabled={isPending}
-                      onClick={() => mutate({ id, playerIds: unsent.map(({ playerId }) => playerId), isSent: true })}
-                    >
-                      Отметить все отправленными
-                    </Button>
-                  )}
-                </div>
+                <h4>
+                  {CHANNEL_TITLES[channel]} · {list.length}
+                </h4>
                 <ul className={styles.messages}>
                   {list.map((recipient) => (
-                    <Message
-                      key={recipient.playerId}
-                      recipient={recipient}
-                      disabled={isPending}
-                      onSentChange={(isSent) => mutate({ id, playerIds: [recipient.playerId], isSent })}
-                    />
+                    <Message key={recipient.playerId} recipient={recipient} />
                   ))}
                 </ul>
               </section>
@@ -180,13 +174,7 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
   );
 }
 
-interface MessageProps {
-  recipient: MailingRecipientView;
-  disabled: boolean;
-  onSentChange: (isSent: boolean) => void;
-}
-
-function Message({ recipient: { playerId, text, sentAt, isForbidden }, disabled, onSentChange }: MessageProps) {
+function Message({ recipient: { playerId, text, sentAt, isForbidden } }: { recipient: MailingRecipientView }) {
   const isBlocked = isForbidden && sentAt === null;
 
   return (
@@ -200,9 +188,7 @@ function Message({ recipient: { playerId, text, sentAt, isForbidden }, disabled,
         ) : (
           <>
             <Button onClick={() => void copyText(text ?? "")}>Скопировать</Button>
-            <Checkbox checked={sentAt !== null} disabled={disabled} onChange={onSentChange}>
-              {sentAt ? `Отправлено ${formatTime(sentAt)}` : "Отправлено"}
-            </Checkbox>
+            <span className={styles.muted}>{sentAt ? `Отправлено ${formatTime(sentAt)}` : "Ещё не отправлено"}</span>
           </>
         )}
       </div>

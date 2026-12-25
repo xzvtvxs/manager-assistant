@@ -1,5 +1,5 @@
 import "server-only";
-import type { AnalysisRun, PrismaClient } from "@/shared/server/generated/prisma/client";
+import type { AnalysisRun, Prisma, PrismaClient } from "@/shared/server/generated/prisma/client";
 import type { AnalysisState, DialogAnalysisStatus } from "../types";
 
 export function analysisState(
@@ -20,7 +20,7 @@ export async function closeInterruptedRuns(db: PrismaClient): Promise<void> {
 }
 
 /** ID последнего успешного анализа каждого диалога. */
-export async function latestCompletedRunIds(db: PrismaClient): Promise<number[]> {
+export async function latestCompletedRunIds(db: PrismaClient | Prisma.TransactionClient): Promise<number[]> {
   const latest = await db.analysisRun.groupBy({ by: ["dialogId"], where: { status: "completed" }, _max: { id: true } });
   return latest.flatMap(({ _max }) => _max.id ?? []);
 }

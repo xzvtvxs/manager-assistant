@@ -120,15 +120,6 @@
   gap: 4px;
 }
 
-.vertical {
-  flex-direction: column;
-}
-
-.vertical .button {
-  justify-content: flex-start;
-  text-align: left;
-}
-
 .badge {
   display: inline-block;
   padding: 1px 8px;

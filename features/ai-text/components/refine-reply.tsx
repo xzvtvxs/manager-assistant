@@ -6,7 +6,7 @@ import { ErrorMessage } from "@/shared/ui/error-message";
 import { Hint } from "@/shared/ui/hint";
 import { Input } from "@/shared/ui/input";
 import { Loader } from "@/shared/ui/loader";
-import { refineReply } from "../api";
+import { refineReply, regenerateReply } from "../api";
 
 const PRESETS: { title: string; instruction: string }[] = [
   { title: "Короче", instruction: "Сделай текст заметно короче, сохранив главное." },
@@ -19,27 +19,30 @@ interface Props {
   replyId: number;
   text: string;
   disabled: boolean;
+  /** Почему нельзя написать текст заново. null — можно. */
+  regenerateBlocked: string | null;
   onRefined: (text: string) => void;
 }
 
 /** Правка черновика через AI. Результат попадает в поле ответа, прежний текст можно вернуть. */
-export function RefineReply({ replyId, text, disabled, onRefined }: Props) {
+export function RefineReply({ replyId, text, disabled, regenerateBlocked, onRefined }: Props) {
   const [request, setRequest] = useState("");
   const [change, setChange] = useState<{ before: string; after: string } | null>(null);
-  const { mutate, error, isPending } = useMutation({ mutationFn: refineReply });
+  // Без просьбы вариант пишется заново. Результат сохраняется, даже если открыли другой вариант.
+  const { mutate, error, isPending } = useMutation({
+    mutationFn: ({ before, instruction }: { before: string; instruction: string | null }) =>
+      instruction === null
+        ? regenerateReply({ id: replyId, text: before })
+        : refineReply({ id: replyId, text: before, instruction }),
+    onSuccess: (after, { before }) => {
+      setChange({ before, after });
+      setRequest("");
+      onRefined(after);
+    },
+  });
   const isBlocked = disabled || isPending || !text.trim();
 
-  const refine = (instruction: string) =>
-    mutate(
-      { id: replyId, text, instruction },
-      {
-        onSuccess: (after) => {
-          setChange({ before: text, after });
-          setRequest("");
-          onRefined(after);
-        },
-      },
-    );
+  const refine = (instruction: string | null) => mutate({ before: text, instruction });
 
   return (
     <div className={styles.editor}>
@@ -48,6 +51,13 @@ export function RefineReply({ replyId, text, disabled, onRefined }: Props) {
         {isPending && <Loader> · переписываем…</Loader>}
       </span>
       <div className={styles.actions}>
+        <Button
+          data-hint={regenerateBlocked ?? "AI напишет этот вариант заново: подход тот же, слова другие. Прежний текст можно вернуть."}
+          disabled={isBlocked || regenerateBlocked !== null}
+          onClick={() => refine(null)}
+        >
+          Перегенерировать
+        </Button>
         {PRESETS.map(({ title, instruction }) => (
           <Button key={title} disabled={isBlocked} onClick={() => refine(instruction)}>
             {title}

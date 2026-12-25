@@ -10,8 +10,8 @@ import { messageElementId } from "@/features/dialogs/components/message-item";
 import { PlayerProfile } from "@/features/dialogs/components/player-details";
 import type { PlayerDetails } from "@/features/dialogs/types";
 import { AddMessage } from "@/features/messages/components/add-message";
+import { cn } from "@/shared/lib/cn";
 import { useUiStore, type Role } from "@/shared/store/ui-store";
-import { Accordion } from "@/shared/ui/accordion";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorMessage } from "@/shared/ui/error-message";
 import { Hint } from "@/shared/ui/hint";
@@ -53,7 +53,7 @@ export function PlayerWorkspace({ playerId, role }: { playerId: string; role: Ro
 }
 
 function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
-  const { profile, dialogs, contactWeek, playerNotes } = player;
+  const { profile, dialogs, contactWeek, contacts, playerNotes } = player;
   const manager = useUiStore((state) => state.manager);
   const [dialogId, setDialogId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -68,7 +68,7 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
 
   return (
     <>
-      <section className={styles.panel} aria-labelledby="player-title">
+      <section className={cn(styles.panel, styles.chat)} aria-labelledby="player-title">
         <header className={styles.panelHeader}>
           <RenamePlayer playerId={profile.id} titleId="player-title" />
           {dialogs.length > 1 ? (
@@ -90,7 +90,7 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
           )}
         </header>
         <PlayerProfile profile={profile} defaultOpen={!dialog} />
-        {contactWeek && <ContactWindow week={contactWeek} />}
+        {contactWeek && <ContactWindow week={contactWeek} allContacts={contacts} />}
         {playerNotes.length > 0 && (
           <Notice className={conversationStyles.pinned}>
             <p>
@@ -106,13 +106,11 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
           </EmptyState>
         )}
         {role === "manager" && (
-          <Accordion
-            className={conversationStyles.composer}
-            title="Добавить сообщение"
-            hint="Вставьте свежее сообщение из мессенджера, чтобы не загружать файлы заново."
-          >
-            <AddMessage playerId={profile.id} dialogId={dialog?.id} manager={manager ?? profile.manager} />
-          </Accordion>
+          <AddMessage
+            playerId={profile.id}
+            dialogId={dialog?.id}
+            manager={dialog?.manager ?? manager ?? profile.manager}
+          />
         )}
       </section>
 

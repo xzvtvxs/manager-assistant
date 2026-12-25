@@ -9,6 +9,14 @@
   gap: 8px;
 }
 
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
 .reason {
   font-weight: 600;
 }

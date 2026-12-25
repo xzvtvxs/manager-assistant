@@ -3,6 +3,7 @@ import type { SituationType } from "@/shared/server/generated/prisma/enums";
 
 export const SITUATION_LEVELS: Record<SituationType, PriorityLevel> = {
   stop_or_limit_request: "critical",
+  return_to_play: "critical",
   gambling_risk: "critical",
   payment_problem: "high",
   churn_threat: "high",

@@ -78,7 +78,8 @@ enum MessageAuthor {
 }
 
 model Message {
-  /// `<dialog_id>:<позиция в исходном массиве с нуля>`, у добавленных вручную — `manual-<uuid>`.
+  /// `<dialog_id>:<позиция в исходном массиве с нуля>`, у добавленных вручную — `manual-<uuid>`,
+  /// у рассылок — `mailing-<id рассылки>-<id игрока>`.
   id        String        @id
   dialogId  String
   position  Int
@@ -88,7 +89,7 @@ model Message {
   /// Значение только для сортировки.
   sentAt    DateTime
   text      String
-  /// Когда менеджер добавил сообщение в приложении. null — сообщение из файла.
+  /// Когда сообщение добавили в приложении. null — сообщение из файла.
   addedAt   DateTime?
 
   dialog            Dialog              @relation(fields: [dialogId], references: [id], onDelete: Cascade)
@@ -137,6 +138,7 @@ model AnalysisRun {
 
 enum SituationType {
   stop_or_limit_request
+  return_to_play
   gambling_risk
   payment_problem
   churn_threat
@@ -339,7 +341,7 @@ enum MailingChannel {
   email
 }
 
-/// Приложение ничего не отправляет: менеджер отправляет сам и ведёт отметки здесь.
+/// Рассылка в чаты приложения. Мессенджеры и почта не подключены.
 model Mailing {
   id          Int       @id @default(autoincrement())
   /// Менеджер, выбранный на дашборде. null — «Все».

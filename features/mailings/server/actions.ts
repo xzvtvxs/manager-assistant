@@ -1,9 +1,16 @@
 import "server-only";
 import { isSelfExcluded } from "@/features/contacts/calculate";
+import { appendMessage } from "@/features/messages/server/actions";
 import { AppError } from "@/shared/server/errors";
 import type { Prisma, PrismaClient } from "@/shared/server/generated/prisma/client";
+import type { MailingChannel } from "@/shared/server/generated/prisma/enums";
+import { mailingMessageId } from "../message-id";
 import { renderText } from "../render";
-import type { MailingInput, SentUpdate } from "../schemas";
+import type { MailingInput } from "../schemas";
+import { toChannel } from "./queries";
+
+/** Сообщений может быть много, а отправляются они все вместе или ни одно. */
+const SEND_TIMEOUT = { timeout: 60_000 };
 
 const notFound = () => new AppError("not_found", "Рассылка не найдена.", 404);
 
@@ -41,7 +48,61 @@ async function requireDraft(tx: Prisma.TransactionClient, id: number) {
   }
 }
 
-/** Создаёт рассылку (id: null) или сохраняет черновик. Подтверждённая рассылка больше не меняется. */
+/** Чат игрока в этом канале. Если их несколько — последний по времени, если нет — новый. */
+async function findOrCreateDialog(
+  tx: Prisma.TransactionClient,
+  playerId: string,
+  channel: MailingChannel,
+  mailingManager: string | null,
+): Promise<string> {
+  const player = await tx.player.findUniqueOrThrow({
+    where: { id: playerId },
+    select: {
+      manager: true,
+      dialogs: {
+        select: {
+          id: true,
+          manager: true,
+          channel: true,
+          messages: { orderBy: { sentAt: "desc" }, take: 1, select: { sentAt: true } },
+        },
+      },
+    },
+  });
+  const lastTime = ({ messages }: (typeof player.dialogs)[number]) => messages[0]?.sentAt.getTime() ?? 0;
+  const dialogs = player.dialogs.sort((a, b) => lastTime(b) - lastTime(a));
+  const existing = dialogs.find((dialog) => toChannel(dialog.channel) === channel);
+  if (existing) return existing.id;
+
+  const manager = player.manager?.trim() || dialogs[0]?.manager || mailingManager;
+  if (!manager) {
+    throw new AppError("no_manager", `У игрока ${playerId} нет менеджера, начать с ним чат нельзя.`, 409);
+  }
+  const id = `manual-${playerId}-${channel}`;
+  await tx.dialog.create({ data: { id, playerId, channel, manager, inputFingerprint: "" } });
+  return id;
+}
+
+/** Добавляет в чаты сообщения, которых там ещё нет. Самоисключённых пропускает. */
+async function sendToChats(tx: Prisma.TransactionClient, mailingId: number): Promise<void> {
+  const { manager, recipients } = await tx.mailing.findUniqueOrThrow({
+    where: { id: mailingId },
+    include: {
+      recipients: { where: { sentAt: null }, include: { player: { select: { accountStatus: true } } } },
+    },
+  });
+  for (const { playerId, channel, text, player } of recipients) {
+    if (!text || isSelfExcluded(player.accountStatus)) continue;
+    const dialogId = await findOrCreateDialog(tx, playerId, channel, manager);
+    await appendMessage(tx, { id: mailingMessageId(mailingId, playerId), dialogId, author: "manager", text });
+    await tx.mailingRecipient.update({
+      where: { mailingId_playerId: { mailingId, playerId } },
+      data: { sentAt: new Date() },
+    });
+  }
+}
+
+/** Сохраняет черновик или сразу отправляет рассылку в чаты. id: null — новая. Отправленная больше не меняется. */
 export async function saveMailing(db: PrismaClient, id: number | null, input: MailingInput): Promise<{ id: number }> {
   return db.$transaction(async (tx) => {
     if (id !== null) await requireDraft(tx, id);
@@ -53,10 +114,14 @@ export async function saveMailing(db: PrismaClient, id: number | null, input: Ma
       confirmedAt: input.isConfirmed ? new Date() : null,
       recipients: { create: recipients },
     };
-    if (id === null) return tx.mailing.create({ data, select: { id: true } });
-    await tx.mailingRecipient.deleteMany({ where: { mailingId: id } });
-    return tx.mailing.update({ where: { id }, data, select: { id: true } });
-  });
+    if (id !== null) await tx.mailingRecipient.deleteMany({ where: { mailingId: id } });
+    const saved =
+      id === null
+        ? await tx.mailing.create({ data, select: { id: true } })
+        : await tx.mailing.update({ where: { id }, data, select: { id: true } });
+    if (input.isConfirmed) await sendToChats(tx, saved.id);
+    return saved;
+  }, SEND_TIMEOUT);
 }
 
 export async function deleteDraft(db: PrismaClient, id: number): Promise<void> {
@@ -66,26 +131,12 @@ export async function deleteDraft(db: PrismaClient, id: number): Promise<void> {
   });
 }
 
-/** Менеджер отправил сообщение сам и отмечает это. Прежнее время отправки не перезаписывается. */
-export async function setSent(db: PrismaClient, mailingId: number, { playerIds, isSent }: SentUpdate): Promise<void> {
+/** Досылает то, что в чаты не попало: рассылки, подготовленные раньше, и удалённые из переписки сообщения. */
+export async function sendPending(db: PrismaClient, mailingId: number): Promise<void> {
   await db.$transaction(async (tx) => {
     const mailing = await tx.mailing.findUnique({ where: { id: mailingId }, select: { confirmedAt: true } });
     if (!mailing) throw notFound();
     if (!mailing.confirmedAt) throw new AppError("mailing_draft", "Сначала подтвердите рассылку.", 409);
-
-    const recipients = await tx.mailingRecipient.findMany({
-      where: { mailingId, playerId: { in: playerIds } },
-      include: { player: { select: { accountStatus: true } } },
-    });
-    if (recipients.length !== new Set(playerIds).size) {
-      throw new AppError("not_found", "Получатель не найден в этой рассылке.", 404);
-    }
-    const forbidden = recipients.filter(({ player, sentAt }) => !sentAt && isSelfExcluded(player.accountStatus));
-    if (isSent && forbidden.length > 0) throw selfExcluded(forbidden.map(({ playerId }) => playerId));
-
-    await tx.mailingRecipient.updateMany({
-      where: { mailingId, playerId: { in: playerIds }, ...(isSent && { sentAt: null }) },
-      data: { sentAt: isSent ? new Date() : null },
-    });
-  });
+    await sendToChats(tx, mailingId);
+  }, SEND_TIMEOUT);
 }

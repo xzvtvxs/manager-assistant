@@ -28,6 +28,7 @@ test.each([
   ["признаки проблемной игры", modelOutput({ situations: [situation("gambling_risk")] }), player],
   ["просьба остановиться", modelOutput({ situations: [situation("stop_or_limit_request")] }), player],
   ["решённая просьба", modelOutput({ situations: [situation("stop_or_limit_request", "resolved")] }), player],
+  ["желание вернуться", modelOutput({ situations: [situation("return_to_play")] }), player],
   ["лимит на аккаунте", modelOutput(), { ...player, accountStatus: "limit_set" }],
   ["самоисключение", modelOutput(), { ...player, accountStatus: "self_excluded" }],
   ["частые мелкие депозиты", modelOutput(), smallDeposits],
@@ -49,6 +50,19 @@ test("просьба остановиться передаётся в отдел
   const { replies, steps } = recommend(modelOutput({ situations: [situation("stop_or_limit_request")] }));
   expect(replies).toHaveLength(1);
   expect(steps).toContainEqual(expect.objectContaining({ kind: "handoff", department: "responsible_gaming" }));
+});
+
+test("игрок передумал: ответ и план про возврат, но ограничение остаётся", () => {
+  const situations = [situation("stop_or_limit_request"), situation("return_to_play"), situation("unanswered_request")];
+  const { replies, steps } = recommend(modelOutput({ situations }));
+  expect(replies.map(({ approach }) => approach)).toEqual([
+    "Принять желание вернуться и передать на решение",
+    "Спросить, что изменилось",
+  ]);
+  expect(steps).toContainEqual(
+    expect.objectContaining({ kind: "handoff", department: "responsible_gaming", text: expect.stringContaining("вернуться") }),
+  );
+  expect(restrictionReasons(player, situations)).toEqual(["stop_or_limit_request", "return_to_play"]);
 });
 
 test("проблема с выводом не теряется, когда план AI заменён", () => {

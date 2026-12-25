@@ -33,6 +33,13 @@
   list-style: none;
 }
 
+/* Заголовок и кнопка окна остаются на месте, прокручивается только список. */
+.history {
+  max-height: min(400px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

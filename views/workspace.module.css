@@ -34,6 +34,16 @@
   border-right: 1px solid var(--border);
 }
 
+/* Колонка во всю высоту: строка ввода остаётся внизу и при короткой переписке. */
+.chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat > * {
+  flex-shrink: 0;
+}
+
 .columns > nav.panel {
   grid-row: 1 / -1;
   background: var(--surface);

@@ -5,9 +5,9 @@ import { showToast } from "@/shared/ui/toast";
 const SHARED_KEYS = [["queue"], ["team"], ["contacts"], ["stats"], ["reminders"], ["handoffs"]];
 
 /** Изменение статуса игрока. Завершается, когда экран и очередь уже показывают новые данные. */
-export function useWorkMutation<Input>(
+export function useWorkMutation<Input, Output = unknown>(
   playerId: string,
-  mutationFn: (input: Input) => Promise<unknown>,
+  mutationFn: (input: Input) => Promise<Output>,
   /** Сообщение об успехе. Нужно, когда результат не виден на месте нажатия. */
   successText?: string,
 ) {

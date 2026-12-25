@@ -4,7 +4,12 @@ import { importData } from "@/features/data-import/server/import-data";
 import { toCsv } from "@/features/mailings/csv";
 import { renderText } from "@/features/mailings/render";
 import { mailingSchema, type MailingInput } from "@/features/mailings/schemas";
-import { deleteDraft, saveMailing, setSent } from "@/features/mailings/server/actions";
+import { deleteDraft, saveMailing, sendPending } from "@/features/mailings/server/actions";
+import { getChatStats } from "@/features/stats/server/queries";
+import { getPlayerDetails } from "@/features/dialogs/server/queries";
+import { getHistory } from "@/features/history/server/queries";
+import { deleteMessage } from "@/features/messages/server/actions";
+import { getQueue } from "@/features/queue/server/queries";
 import { getAudience, getMailings } from "@/features/mailings/server/queries";
 import { createDb } from "@/shared/server/db";
 import { createTestDatabase } from "@/shared/tests/test-db";
@@ -103,7 +108,7 @@ test("незаконченную рассылку можно сохранить,
 
   const { id } = await saveMailing(db, null, input({ textEn: "", isConfirmed: false }));
   expect((await mailings())[0]).toMatchObject({ confirmedAt: null, recipients: [{ text: null }, { text: null }] });
-  await expect(setSent(db, id, { playerIds: ["P1001"], isSent: true })).rejects.toMatchObject({ code: "mailing_draft" });
+  await expect(sendPending(db, id)).rejects.toMatchObject({ code: "mailing_draft" });
 
   // Неудачное подтверждение не теряет получателей черновика.
   await expect(saveMailing(db, id, input({ textEn: "" }))).rejects.toMatchObject({ code: "text_incomplete" });
@@ -124,33 +129,65 @@ test("подтверждённая рассылка не меняется и н�
   expect(await mailings()).toMatchObject([{ id }]);
 });
 
-test("отметка об отправке ставится, снимается и не меняет прежнее время", async () => {
-  const { id } = await saveMailing(db, null, input());
-  await setSent(db, id, { playerIds: ["P1001"], isSent: true });
-  const first = (await mailings())[0].recipients[0].sentAt;
-  expect(first).not.toBeNull();
+const mailingMessages = () => db.message.findMany({ where: { id: { startsWith: "mailing-" } }, orderBy: { id: "asc" } });
 
-  await setSent(db, id, { playerIds: ["P1001", "P1002"], isSent: true });
-  const { recipients } = (await mailings())[0];
-  expect(recipients[0].sentAt).toBe(first);
-  expect(recipients[1].sentAt).not.toBeNull();
+test("рассылка сразу попадает в чат своего канала, а без чата создаёт новый", async () => {
+  const { players } = await getAudience(db);
+  const withChat = players.find(({ channel, isForbidden }) => channel === "telegram" && !isForbidden)!;
+  const withoutChat = players.find(({ channel, isForbidden }) => channel === null && !isForbidden)!;
+  const recipients = [
+    { playerId: withChat.playerId, channel: "telegram" as const },
+    { playerId: withoutChat.playerId, channel: "email" as const },
+  ];
+  const texts = { textRu: "Привет", textEn: "Привет" };
+  const { id } = await saveMailing(db, null, input({ ...texts, recipients, isConfirmed: false }));
+  expect(await mailingMessages()).toEqual([]);
 
-  await setSent(db, id, { playerIds: ["P1001"], isSent: false });
-  expect((await mailings())[0].recipients[0].sentAt).toBeNull();
-  await expect(setSent(db, id, { playerIds: ["P1003"], isSent: true })).rejects.toMatchObject({ code: "not_found" });
+  const dialogCount = await db.dialog.count();
+  await saveMailing(db, id, input({ ...texts, recipients }));
+  expect((await mailings())[0].recipients.every(({ sentAt }) => sentAt !== null)).toBe(true);
+  expect(await db.dialog.count()).toBe(dialogCount + 1);
+
+  const existing = (await getPlayerDetails(db, withChat.playerId)).dialogs.find(({ channel }) => channel === "telegram")!;
+  expect(existing.messages.at(-1)).toMatchObject({ author: "manager", text: "Привет", isMailing: true });
+  const created = (await getPlayerDetails(db, withoutChat.playerId)).dialogs;
+  expect(created).toMatchObject([{ channel: "email", messages: [{ text: "Привет", isMailing: true }] }]);
+  const { events } = await getHistory(db, withChat.playerId);
+  expect(events.filter(({ text }) => text === "Привет").map(({ kind }) => kind)).toEqual(["mailing"]);
+
+  // Повторная отправка ничего не дублирует.
+  await sendPending(db, id);
+  expect(await mailingMessages()).toHaveLength(2);
 });
 
-test("самоисключение после подготовки запрещает отправку", async () => {
+test("рассылка не считается ответом игроку", async () => {
+  const waiting = async () =>
+    (await getQueue(db)).items.filter(({ waitingMinutes }) => waitingMinutes !== null).map(({ playerId }) => playerId).sort();
+  const before = await waiting();
+  const { medianResponseMinutes } = await getChatStats(db);
+  expect(before.length).toBeGreaterThan(0);
+
+  const { players } = await getAudience(db);
+  const recipients = players.flatMap(({ playerId, channel, isForbidden }) =>
+    channel && !isForbidden ? [{ playerId, channel }] : [],
+  );
+  await saveMailing(db, null, input({ textRu: "Привет", textEn: "Hi", recipients }));
+  expect(await mailingMessages()).toHaveLength(recipients.length);
+  expect(await waiting()).toEqual(before);
+  expect((await getChatStats(db)).medianResponseMinutes).toBe(medianResponseMinutes);
+});
+
+test("удалённое из чата сообщение можно отправить снова, но не самоисключённому", async () => {
   const { id } = await saveMailing(db, null, input());
+  for (const message of await mailingMessages()) await deleteMessage(db, message.id);
+  expect((await mailings())[0].recipients).toMatchObject([{ sentAt: null }, { sentAt: null }]);
+
   await exclude("P1001");
-  await expect(setSent(db, id, { playerIds: ["P1001", "P1002"], isSent: true })).rejects.toMatchObject({
-    code: "self_excluded",
-  });
+  await sendPending(db, id);
   const { recipients } = (await mailings())[0];
-  expect(recipients).toMatchObject([
-    { isForbidden: true, sentAt: null },
-    { isForbidden: false, sentAt: null },
-  ]);
+  expect(recipients[0]).toMatchObject({ isForbidden: true, sentAt: null });
+  expect(recipients[1].sentAt).not.toBeNull();
+  expect(await mailingMessages()).toHaveLength(1);
 });
 
 test("повтор игрока и неизвестный канал отклоняются", () => {

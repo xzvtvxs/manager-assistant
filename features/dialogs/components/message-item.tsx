@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function MessageItem({ playerId, message, number, manager, isHighlighted, translation }: Props) {
-  const { id, author, sentAt, text, isManual } = message;
+  const { id, author, sentAt, text, isManual, isMailing } = message;
   return (
     <li
       id={messageElementId(id)}
@@ -34,23 +34,23 @@ export function MessageItem({ playerId, message, number, manager, isHighlighted,
       </span>
       <p className={styles.text}>{text}</p>
       {translation && <p className={cn(styles.text, styles.translation)}>{translation}</p>}
-      {isManual && <ManualNote playerId={playerId} messageId={id} />}
+      {isManual && <ManualNote playerId={playerId} messageId={id} isMailing={isMailing} />}
     </li>
   );
 }
 
-function ManualNote({ playerId, messageId }: { playerId: string; messageId: string }) {
+function ManualNote({ playerId, messageId, isMailing }: { playerId: string; messageId: string; isMailing: boolean }) {
   const { mutate, error, isPending } = useWorkMutation(playerId, deleteMessage, "Сообщение удалено");
   return (
     <>
       <span className={styles.manual}>
         <Badge hint="Этого сообщения нет в загруженных файлах. Если оно придёт с новым файлом, копия уберётся сама.">
-          Добавлено вручную
+          {isMailing ? "Рассылка" : "Добавлено вручную"}
         </Badge>
         <ConfirmButton
           size="small"
           question="Удалить сообщение?"
-          details="Оно пропадёт из переписки. Если это отмеченный ответ, отметка об отправке тоже снимется."
+          details="Оно пропадёт из переписки. Если это отмеченный ответ или рассылка, отметка об отправке тоже снимется."
           confirmText="Удалить"
           disabled={isPending}
           onConfirm={() => mutate(messageId)}

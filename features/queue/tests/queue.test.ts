@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { importData } from "@/features/data-import/server/import-data";
 import { compareUrgency } from "@/features/queue/priority";
 import { queueFiltersSchema } from "@/features/queue/schemas";
+import { channelOptions, channelTitles, matchesChannels } from "@/features/queue/channels";
 import { getQueue } from "@/features/queue/server/queries";
 import { profileSignals } from "@/features/signals/rules";
 import { createDb } from "@/shared/server/db";
@@ -131,6 +132,23 @@ test("фильтры по менеджеру и уровню", async () => {
 
   expect(queueFiltersSchema.parse({ manager: "", level: "" })).toEqual({ manager: undefined, level: undefined });
   expect(queueFiltersSchema.safeParse({ level: "urgent" }).success).toBe(false);
+});
+
+test("фильтр по мессенджерам", () => {
+  const item = (...channels: string[]) => ({ dialogs: channels.map((channel) => ({ channel })) });
+  const items = [item("telegram"), item(" WhatsApp ", "telegram", "telegram"), item("viber"), item()];
+  const shown = (...selected: string[]) => items.map((value) => matchesChannels(value, selected));
+  expect(shown()).toEqual([true, true, true, true]);
+  expect(shown("whatsapp")).toEqual([false, true, false, false]);
+  expect(shown("telegram", "none")).toEqual([true, true, false, true]);
+  expect(items.map(channelTitles)).toEqual([["Telegram"], ["WhatsApp", "Telegram"], ["viber"], []]);
+  expect(channelOptions(items, ["email"]).map(({ label }) => label)).toEqual([
+    "Telegram · 2",
+    "WhatsApp · 1",
+    "Почта · 0",
+    "viber · 1",
+    "Без переписки · 1",
+  ]);
 });
 
 test("внутри уровня сначала большая сумма, затем более давнее сообщение", () => {

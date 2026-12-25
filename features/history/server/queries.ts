@@ -1,5 +1,6 @@
 import "server-only";
 import { DEPARTMENT_TITLES } from "@/features/analysis/criteria";
+import { withoutMailings } from "@/features/mailings/message-id";
 import { SIGNALS, type SignalRule } from "@/features/signals/criteria";
 import { HANDOFF_STATUS_TITLES } from "@/features/work/labels";
 import { formatDate } from "@/shared/lib/format-date";
@@ -38,8 +39,9 @@ export async function getHistory(db: PrismaClient, playerId: string): Promise<Hi
     if (at) events.push({ id: `${kind}-${id}`, kind, at: at.toISOString(), title, text });
   };
 
+  // Сообщения рассылок видны по самим рассылкам.
   for (const { messages, analysisRuns } of player.dialogs) {
-    for (const { id, author, addedAt, text } of messages) {
+    for (const { id, author, addedAt, text } of withoutMailings(messages)) {
       add("message", id, addedAt, author === "player" ? "Добавлено сообщение игрока" : "Добавлено сообщение менеджера", text);
     }
     for (const run of analysisRuns) {

@@ -7,7 +7,8 @@ import type { PrismaClient } from "@/shared/server/generated/prisma/client";
 import { MailingChannel } from "@/shared/server/generated/prisma/enums";
 import type { AudienceResponse, MailingsResponse } from "../types";
 
-function toChannel(channel: string | undefined): MailingChannel | null {
+/** Канал диалога в файле — произвольная строка. null — такой канал рассылка не поддерживает. */
+export function toChannel(channel: string | undefined): MailingChannel | null {
   const key = channel?.trim().toLowerCase() ?? "";
   return Object.hasOwn(MailingChannel, key) ? (key as MailingChannel) : null;
 }

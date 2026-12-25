@@ -16,6 +16,7 @@ export const DEPARTMENTS: Record<Department, string> = {
 
 export const SITUATIONS: Record<SituationType, string> = {
   stop_or_limit_request: "игрок просит остановиться, закрыть аккаунт или поставить лимит",
+  return_to_play: "после просьбы остановиться или поставить лимит игрок передумал и хочет снова играть",
   gambling_risk:
     "попытка отыграться, сожаление о потерях, повторные просьбы бонуса после проигрыша, давление на игрока с лимитом",
   payment_problem: "проблема с депозитом, выводом или верификацией",
@@ -40,6 +41,7 @@ export const DEPARTMENT_TITLES: Record<Department, string> = {
 
 export const SITUATION_TITLES: Record<SituationType, string> = {
   stop_or_limit_request: "Просьба остановиться или поставить лимит",
+  return_to_play: "Передумал и хочет снова играть",
   gambling_risk: "Признаки проблемной игры",
   payment_problem: "Проблема с деньгами",
   churn_threat: "Угроза ухода",
@@ -76,6 +78,7 @@ export const RESTRICTION_TITLES: Record<RestrictionReason, string> = {
   self_excluded: "игрок самоисключён",
   limit_set: "на аккаунте стоит лимит",
   stop_or_limit_request: "игрок просил остановиться или поставить лимит",
+  return_to_play: "игрок передумал после просьбы остановиться",
   gambling_risk: "признаки проблемной игры",
   frequent_small_deposits: "частые мелкие депозиты",
 };

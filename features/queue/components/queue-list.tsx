@@ -8,9 +8,9 @@ import { SIGNALS } from "@/features/signals/criteria";
 import { SIGNAL_HINTS } from "@/features/signals/hints";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
 import { formatDuration } from "@/shared/lib/format-duration";
-import { formatUsd } from "@/shared/lib/format-usd";
 import { Badge } from "@/shared/ui/badge";
 import { ListRow } from "@/shared/ui/list-row";
+import { channelTitles } from "../channels";
 import type { QueueItem, QueueReason } from "../types";
 import styles from "./queue-list.module.css";
 
@@ -57,23 +57,25 @@ export function QueueList({ items, selectedId, showManagers, onSelect }: Props) 
 }
 
 function QueueCard({ item, showManagers }: { item: QueueItem; showManagers: boolean }) {
-  const { playerId, level, reasons, restrictions, amountUsd, amountKind, lastMessageAt, weekStatus, dialogs } = item;
+  const { playerId, level, reasons, restrictions, lastMessageAt, weekStatus, dialogs } = item;
   const { waitingMinutes, reminderDue } = item;
   const [reason] = reasons;
   const contactNote = CONTACT_NOTES[weekStatus];
   const notes = dialogs.flatMap(({ id, analysisState }) =>
     analysisState === "completed" ? [] : [{ id, ...ANALYSIS_NOTES[analysisState] }],
   );
-  const work = [
-    item.openSteps > 0 && `Шагов: ${item.openSteps}`,
-    item.openHandoffs > 0 && `Передач: ${item.openHandoffs}`,
-    reasons.length > 1 && `Ещё причин: ${reasons.length - 1}`,
-  ].filter(Boolean);
 
   return (
     <>
       <span className={styles.row}>
-        <strong><PlayerName playerId={playerId} /></strong>
+        <span className={styles.player}>
+          <strong><PlayerName playerId={playerId} /></strong>
+          {channelTitles(item).map((title) => (
+            <Badge key={title} hint="Канал, в котором идёт переписка с игроком.">
+              {title}
+            </Badge>
+          ))}
+        </span>
         <LevelBadge level={level} />
       </span>
       {showManagers && item.managers.length > 0 && (
@@ -85,22 +87,16 @@ function QueueCard({ item, showManagers }: { item: QueueItem; showManagers: bool
           <span className={styles.text}>{reason.text}</span>
         </>
       )}
-      {amountUsd !== null && (
-        <span
-          className={styles.meta}
-          data-hint="Сумма под риском. Внутри одного уровня срочности игроки с большей суммой стоят выше."
-        >
-          {amountKind === "pending_withdrawal"
-            ? `Ждёт вывода: ${formatUsd(amountUsd)}`
-            : `Депозиты: до ${formatUsd(amountUsd)} за 30 дней`}
-        </span>
-      )}
       <span className={styles.meta}>
         {lastMessageAt
           ? `Последнее сообщение: ${item.lastMessageAuthor === "player" ? "игрок" : "менеджер"}, ${formatDateTime(lastMessageAt)}`
           : "Переписки нет"}
       </span>
-      {work.length > 0 && <span className={styles.meta} data-hint="Сколько по игроку ещё не закрыто: шаги плана, передачи в отделы и другие причины срочности.">{work.join(" · ")}</span>}
+      {item.openHandoffs > 0 && (
+        <span className={styles.meta} data-hint="Сколько передач в отделы по игроку ещё не закрыто.">
+          Передач: {item.openHandoffs}
+        </span>
+      )}
       {(waitingMinutes !== null || reminderDue || contactNote || restrictions.length > 0 || notes.length > 0) && (
         <span className={styles.badges}>
           {waitingMinutes !== null && (

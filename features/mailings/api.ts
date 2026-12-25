@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
-import type { MailingInput, SentUpdate } from "./schemas";
+import type { MailingInput } from "./schemas";
 import type { AudienceResponse, MailingsResponse } from "./types";
 
 export const audienceQuery = queryOptions({
@@ -22,4 +22,5 @@ export const saveMailing = async ({ id, input }: { id: number | null; input: Mai
 
 export const deleteDraft = (id: number) => api.delete(`/mailings/${id}`);
 
-export const markSent = ({ id, ...update }: SentUpdate & { id: number }) => api.patch(`/mailings/${id}`, update);
+/** Отправляет в чаты то, чего там ещё нет. */
+export const sendMailing = (id: number) => api.post(`/mailings/${id}/send`);

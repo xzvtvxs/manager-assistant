@@ -12,7 +12,7 @@ import styles from "./mailing.module.css";
 
 const EMPTY_FORM: FormValue = { id: null, textRu: "", textEn: "", recipients: {} };
 
-/** Подготовка массовой рассылки и журнал. manager: null — все менеджеры. */
+/** Массовая рассылка в чаты и журнал. manager: null — все менеджеры. */
 export function MailingPanel({ manager }: { manager: string | null }) {
   const audience = useQuery(audienceQuery);
   const mailings = useQuery(mailingsQuery);
@@ -40,11 +40,11 @@ export function MailingPanel({ manager }: { manager: string | null }) {
     <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title">
       <div>
         <h2 id="mailing-title">
-          <Hint text="Выберите игроков и каналы, напишите текст и подтвердите. Затем отправьте сообщения сами и отметьте это в журнале.">
+          <Hint text="Выберите игроков и каналы, напишите текст и отправьте. Сообщения сразу появятся в чатах игроков.">
             Массовая рассылка
           </Hint>
         </h2>
-        <p className={styles.muted}>Приложение ничего не отправляет: оно готовит тексты и ведёт журнал.</p>
+        <p className={styles.muted}>Сообщения сразу попадают в чаты приложения. Мессенджеры и почта не подключены: для них есть CSV в журнале.</p>
       </div>
 
       {audience.isPending && <Loader>Загружаем игроков…</Loader>}
