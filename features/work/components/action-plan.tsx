@@ -29,7 +29,7 @@ export function ActionPlan({ playerId, steps, handoffs, asOf }: Props) {
   return (
     <section className={styles.section} aria-labelledby="plan-title">
       <h2 id="plan-title">
-        <Hint text="Что сделать по этому диалогу. Числа показывают, сколько шагов уже выполнено или пропущено.">
+        <Hint text="Что AI советует сделать для этого игрока. Цифры показывают, сколько шагов уже закрыто.">
           План действий{steps.length > 0 && ` · ${closed} из ${steps.length}`}
         </Hint>
       </h2>
@@ -47,7 +47,7 @@ export function ActionPlan({ playerId, steps, handoffs, asOf }: Props) {
               <p>{step.text}</p>
               {created && (
                 <p className={styles.hint}>
-                  <Hint text={`По этому шагу уже создана передача. Её статус меняется на вкладке «Передачи». ${departmentHint(created.department)}`}>
+                  <Hint text={`Вы уже передали этот вопрос отделу. Следить за ним можно на вкладке «Передачи». Об отделе: ${departmentHint(created.department)}`}>
                     Передано: {DEPARTMENT_TITLES[created.department]}, {HANDOFF_STATUS_TITLES[created.status].toLowerCase()}
                   </Hint>
                 </p>

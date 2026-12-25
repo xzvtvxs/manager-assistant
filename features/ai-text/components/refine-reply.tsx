@@ -47,12 +47,12 @@ export function RefineReply({ replyId, text, disabled, regenerateBlocked, onRefi
   return (
     <div className={styles.editor}>
       <span className={styles.hint}>
-        <Hint text="AI перепишет текст выше по вашей просьбе. Проверьте результат перед отправкой.">Поправить с AI</Hint>
+        <Hint text="Напишите, что изменить, например «короче» или «мягче», и AI перепишет текст выше. Прочитайте результат перед отправкой.">Поправить с AI</Hint>
         {isPending && <Loader> · переписываем…</Loader>}
       </span>
       <div className={styles.actions}>
         <Button
-          data-hint={regenerateBlocked ?? "AI напишет этот вариант заново: подход тот же, слова другие. Прежний текст можно вернуть."}
+          data-hint={regenerateBlocked ?? "AI напишет то же самое другими словами. Прежний текст можно будет вернуть."}
           disabled={isBlocked || regenerateBlocked !== null}
           onClick={() => refine(null)}
         >

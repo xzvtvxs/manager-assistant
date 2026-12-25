@@ -1,21 +1,20 @@
 import { SIGNAL_THRESHOLDS, type PriorityLevel, type SignalRule } from "./criteria";
 
 const { frequentDeposits, failedDeposits, depositDrop, birthday, preVipGrowth } = SIGNAL_THRESHOLDS;
-const LEVEL_SOURCE = "Уровень зависит от типа ситуации или сигнала.";
 
 export const LEVEL_HINTS: Record<PriorityLevel, string> = {
-  critical: `Самая высокая срочность: такие случаи стоят в очереди первыми. ${LEVEL_SOURCE}`,
-  high: `Высокая срочность: займитесь сразу после критичных случаев. ${LEVEL_SOURCE}`,
-  medium: `Средняя срочность: разберите после критичных и высоких. ${LEVEL_SOURCE}`,
-  low: `Низкая срочность: может подождать, пока есть дела важнее. ${LEVEL_SOURCE}`,
+  critical: `Самое срочное. Займитесь этим в первую очередь.`,
+  high: `Срочно. Займитесь сразу после критичных.`,
+  medium: `Не очень срочно. Займитесь, когда закончите с критичными и высокими.`,
+  low: `Не срочно. Может подождать, пока есть дела важнее.`,
 };
 
 /** Когда срабатывает правило. */
 export const SIGNAL_HINTS: Record<SignalRule, string> = {
-  frequent_small_deposits: `За 30 дней не меньше ${frequentDeposits.minCount} депозитов, их число выросло минимум в ${frequentDeposits.countGrowth} раза, а средняя сумма снизилась. Включает запрет на бонусы.`,
-  pending_withdrawal: "В профиле есть деньги, которые игрок запросил на вывод, но ещё не получил.",
-  failed_deposits: `За 7 дней не прошло ${failedDeposits.minCount} или больше депозитов.`,
-  deposit_drop: `Сумма депозитов за 30 дней упала на ${depositDrop.minDropShare * 100}% или сильнее. Учитываются игроки, у которых раньше было от $${depositDrop.minPreviousUsd}.`,
-  pre_vip_growth: `Игрок со статусом pre-VIP увеличил сумму депозитов за 30 дней минимум в ${preVipGrowth.sumGrowth} раза.`,
-  birthday: `День рождения сегодня или в ближайшие ${birthday.daysAhead} дня.`,
+  frequent_small_deposits: `Игрок стал пополнять счёт намного чаще, но меньшими суммами: от ${frequentDeposits.minCount} раз за 30 дней, минимум в ${frequentDeposits.countGrowth} раза чаще, чем раньше. Возможно, он теряет контроль над игрой, поэтому не предлагайте ему бонусы.`,
+  pending_withdrawal: "Игрок запросил вывод денег, но ещё не получил их.",
+  failed_deposits: `За последние 7 дней игрок ${failedDeposits.minCount} раза или больше не смог пополнить счёт.`,
+  deposit_drop: `За последние 30 дней игрок внёс намного меньше, чем за предыдущие 30: минимум на ${depositDrop.minDropShare * 100}%. Проверяем только тех, кто раньше вносил от $${depositDrop.minPreviousUsd}.`,
+  pre_vip_growth: `Игрок близок к статусу VIP и за последние 30 дней внёс минимум в ${preVipGrowth.sumGrowth} раза больше, чем за предыдущие 30.`,
+  birthday: `У игрока день рождения сегодня или в ближайшие ${birthday.daysAhead} дня.`,
 };

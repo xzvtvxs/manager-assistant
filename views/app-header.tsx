@@ -9,9 +9,9 @@ import { ThemeSelect } from "@/shared/ui/theme-select";
 import styles from "./app-header.module.css";
 
 const SECTIONS = [
-  { href: "/", title: "Рабочее место", hint: "Очередь игроков, переписка и подсказки ассистента." },
-  { href: "/dashboard", title: "Дашборд", hint: "Общая статистика по чатам и массовая рассылка." },
-  { href: "/data", title: "Данные и анализ", hint: "Загрузка файлов и запуск AI-анализа." },
+  { href: "/", title: "Рабочее место", hint: "Кому ответить, переписка с игроком и советы AI." },
+  { href: "/dashboard", title: "Дашборд", hint: "Цифры по всем чатам и рассылка сразу многим игрокам." },
+  { href: "/data", title: "Данные и анализ", hint: "Здесь загружают файлы с игроками и переписками и запускают AI-анализ." },
 ];
 
 interface Props {
@@ -60,7 +60,7 @@ export function AppHeader({ asOf, children }: Props) {
       <div className={styles.controls}>
         {asOf && (
           <span className={styles.date}>
-            <Hint text="Эта дата считается сегодняшней: от неё зависят неделя контактов, дни рождения и сигналы. Меняется после загрузки новых файлов.">
+            <Hint text="Приложение считает этот день сегодняшним, когда напоминает о делах, днях рождения и контактах за неделю. Чтобы обновить дату, загрузите новые файлы.">
               Данные на {formatDate(asOf)}
             </Hint>
           </span>

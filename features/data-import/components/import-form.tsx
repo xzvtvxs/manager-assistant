@@ -20,7 +20,7 @@ export function ImportForm() {
   return (
     <section className={styles.section} aria-labelledby="import-title">
       <h2 id="import-title">
-        <Hint text="Нужны оба файла. Повторная загрузка обновляет записи и не создаёт дублей. Если в файле ошибка, данные не изменятся.">
+        <Hint text="Выберите оба файла. Можно загружать их повторно: данные обновятся, дублей не будет. Если в файле ошибка, всё останется как было.">
           Загрузка данных
         </Hint>
       </h2>
@@ -34,7 +34,7 @@ export function ImportForm() {
         <FileInput
           name="dialogs"
           label="Диалоги (dialogs.json)"
-          hint="Переписки с игроками. От этого файла зависит номер контакта."
+          hint="Файл с переписками. По нему приложение считает, сколько раз вы общались с игроком."
           accept=".json,application/json"
           required
           disabled={isPending}
@@ -42,7 +42,7 @@ export function ImportForm() {
         <FileInput
           name="players"
           label="Игроки (players.csv)"
-          hint="Профили игроков: менеджер, статус, депозиты и выводы."
+          hint="Файл с данными игроков: кто их менеджер, какой статус, сколько депозитов и выводов."
           accept=".csv,text/csv"
           required
           disabled={isPending}

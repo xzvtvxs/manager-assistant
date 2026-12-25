@@ -2,11 +2,11 @@ import type { StepStatus } from "@/shared/server/generated/prisma/enums";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 
 const OPTIONS = [
-  { value: "done", label: "Выполнено", hint: "Отметить, что это сделано. Повторное нажатие снимает отметку." },
+  { value: "done", label: "Выполнено", hint: "Отметить, что вы это сделали. Чтобы снять отметку, нажмите ещё раз." },
   {
     value: "skipped",
     label: "Пропустить",
-    hint: "Закрыть без выполнения, если это не нужно. Повторное нажатие снимает отметку.",
+    hint: "Если этого делать не нужно. Чтобы снять отметку, нажмите ещё раз.",
   },
 ] as const;
 

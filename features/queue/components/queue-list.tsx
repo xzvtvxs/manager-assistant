@@ -17,14 +17,14 @@ import styles from "./queue-list.module.css";
 type Note = { text: string; hint: string };
 
 const ANALYSIS_NOTES: Record<Exclude<AnalysisState, "completed">, Note> = {
-  not_analyzed: { text: "Нет анализа", hint: "AI ещё не разбирал эту переписку. Запустить анализ можно в карточке игрока." },
-  running: { text: "Анализируется", hint: "AI разбирает переписку. Результат появится сам." },
-  error: { text: "Ошибка анализа", hint: "Последний разбор не удался. Повторить его можно в карточке игрока." },
-  stale: { text: "Анализ устарел", hint: "После разбора изменились переписка или профиль. Повторите анализ." },
+  not_analyzed: { text: "Нет анализа", hint: "AI ещё не читал эту переписку. Откройте игрока и нажмите «Проанализировать»." },
+  running: { text: "Анализируется", hint: "AI сейчас читает переписку. Результат появится сам, обновлять страницу не нужно." },
+  error: { text: "Ошибка анализа", hint: "AI не смог разобрать переписку. Откройте игрока и попробуйте ещё раз." },
+  stale: { text: "Анализ устарел", hint: "Переписка или профиль изменились, и AI этого ещё не учёл. Откройте игрока и повторите анализ." },
 };
 
 const CONTACT_NOTES: Partial<Record<WeekStatus, Note>> = {
-  needed: { text: "Нет контакта на неделе", hint: "С понедельника с игроком не было ни одного сообщения." },
+  needed: { text: "Нет контакта на неделе", hint: "На этой неделе, с понедельника, вы с игроком ещё не общались." },
   attempt: { text: "Попытка контакта", hint: "На этой неделе вы писали игроку, но он не ответил." },
 };
 
@@ -71,7 +71,7 @@ function QueueCard({ item, showManagers }: { item: QueueItem; showManagers: bool
         <span className={styles.player}>
           <strong><PlayerName playerId={playerId} /></strong>
           {channelTitles(item).map((title) => (
-            <Badge key={title} hint="Канал, в котором идёт переписка с игроком.">
+            <Badge key={title} hint="Здесь вы переписываетесь с игроком.">
               {title}
             </Badge>
           ))}
@@ -93,19 +93,19 @@ function QueueCard({ item, showManagers }: { item: QueueItem; showManagers: bool
           : "Переписки нет"}
       </span>
       {item.openHandoffs > 0 && (
-        <span className={styles.meta} data-hint="Сколько передач в отделы по игроку ещё не закрыто.">
+        <span className={styles.meta} data-hint="Сколько вопросов этого игрока сейчас решают другие отделы.">
           Передач: {item.openHandoffs}
         </span>
       )}
       {(waitingMinutes !== null || reminderDue || contactNote || restrictions.length > 0 || notes.length > 0) && (
         <span className={styles.badges}>
           {waitingMinutes !== null && (
-            <Badge tone="high" hint="Сколько прошло с первого сообщения игрока, на которое ещё не ответили.">
+            <Badge tone="high" hint="Столько игрок ждёт ответа. Считаем с его первого сообщения, на которое не ответили.">
               Ждёт ответа {formatDuration(waitingMinutes)}
             </Badge>
           )}
           {reminderDue && (
-            <Badge tone="high" hint="Пора вернуться к игроку. О чём напомнить — на вкладке «Заметки».">
+            <Badge tone="high" hint="Вы просили напомнить об этом игроке. Причина записана у него на вкладке «Заметки».">
               Напоминание: {formatDate(reminderDue)}
             </Badge>
           )}
@@ -117,7 +117,7 @@ function QueueCard({ item, showManagers }: { item: QueueItem; showManagers: bool
           {restrictions.length > 0 && (
             <Badge
               tone="critical"
-              hint={`Нельзя предлагать бонусы, депозиты и возврат в игру. Причина: ${restrictions.map((name) => RESTRICTION_TITLES[name]).join(", ")}.`}
+              hint={`Не предлагайте этому игроку бонусы, депозиты и игру. Причина: ${restrictions.map((name) => RESTRICTION_TITLES[name]).join(", ")}.`}
             >
               Без бонусов
             </Badge>

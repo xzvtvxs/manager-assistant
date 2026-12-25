@@ -31,7 +31,7 @@ export function ContactList({ players, onOpen }: Props) {
     <div className={styles.view}>
       <div>
         <h2>
-          <Hint text="Все игроки менеджера, даже если их нет в очереди. Неделя идёт с понедельника по воскресенье.">
+          <Hint text="С кем вы уже общались на этой неделе, а кому ещё нужно написать. Здесь все игроки, даже те, кого нет в очереди. Неделя — с понедельника по воскресенье.">
             Контакты за неделю
           </Hint>
         </h2>
@@ -42,16 +42,16 @@ export function ContactList({ players, onOpen }: Props) {
       </div>
       <Group
         title="Нужен контакт"
-        hint="На этой неделе сообщений не было. Сверху те, с кем не общались дольше всего."
+        hint="На этой неделе вы ещё не общались. Начните с верхних: с ними не общались дольше всего."
         players={todo} onOpen={onOpen} />
       <Group
         title="Попытка контакта: игрок не ответил"
-        hint="Вы писали на этой неделе, но ответа от игрока нет."
+        hint="Вы написали на этой неделе, но игрок пока молчит."
         players={attempts} onOpen={onOpen} />
       <Group title="Контакт был" hint="Игрок написал на этой неделе хотя бы одно сообщение." players={done} onOpen={onOpen} />
       <Group
         title="Не писать: самоисключение"
-        hint="Игрок сам закрыл себе доступ к игре, поэтому контакт с ним не нужен."
+        hint="Игрок сам закрыл себе доступ к игре. Писать ему нельзя."
         players={withStatus("forbidden")} onOpen={onOpen} />
     </div>
   );
@@ -87,7 +87,7 @@ function PlayerRow({ player }: { player: PlayerContacts }) {
       {contacts.map((contact) => (
         <ContactBadge key={contact.number} contact={contact} />
       ))}
-      {contacts.length === 0 && !isForbidden && <Badge tone="medium" hint="Каким по счёту будет следующий контакт с учётом всей загруженной истории.">Нужен {previousCount + 1}-й контакт</Badge>}
+      {contacts.length === 0 && !isForbidden && <Badge tone="medium" hint="На этой неделе вы ещё не общались. Номер показывает, каким по счёту за всё время будет следующий контакт.">Нужен {previousCount + 1}-й контакт</Badge>}
       <span className={styles.muted}>
         {lastContactAt ? `Последнее сообщение: ${formatDateTime(lastContactAt)}` : "Переписки нет"}
       </span>

@@ -112,7 +112,7 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
         <Notice tone="neutral">
           <Select
             label="Предпросмотр для игрока"
-            hint="Так текст получит выбранный игрок, с подстановками из его профиля."
+            hint="Выберите игрока, чтобы увидеть сообщение таким, каким оно будет у него."
             options={selected.map(({ playerId }) => ({ value: playerId, label: playerName(aliases, playerId) }))}
             value={preview.player.playerId}
             onChange={setPreviewId}
@@ -135,14 +135,14 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
       <div className={styles.actions}>
         <Button
           variant="primary"
-          data-hint="Каждый игрок получит свой текст в чате выбранного канала. Если такого чата ещё нет, он появится."
+          data-hint="Сообщения появятся в чатах этого приложения. В мессенджеры игроков они сами не уйдут. Перед отправкой попросим подтвердить."
           disabled={isPending || selected.length === 0 || problems.size > 0}
           onClick={() => setIsConfirming(true)}
         >
           Отправить в чаты
         </Button>
         <Button
-          data-hint="Сохранить текст и получателей, чтобы вернуться к ним позже."
+          data-hint="Сохранить текст и список получателей, чтобы закончить позже. Черновик появится в журнале."
           disabled={isPending || !isDirty}
           onClick={() => save(false)}
         >
@@ -150,7 +150,7 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
         </Button>
         {(isDirty || value.id !== null) && (
           <Button
-            data-hint="Очистить форму. Сохранённый черновик останется в журнале."
+            data-hint="Очистить форму и начать новую рассылку. Сохранённый черновик останется в журнале."
             disabled={isPending}
             onClick={() => {
               resetMutation();
@@ -178,8 +178,11 @@ export function MailingForm({ players, manager, value, isDirty, onChange, onSave
           }
         >
           <p>
-            Получателей: {selected.length} ({channelSummary(Object.values(value.recipients))}). Сообщения сразу
-            появятся в чатах, изменить текст и список будет нельзя.
+            Получателей: {selected.length} ({channelSummary(Object.values(value.recipients))}).
+          </p>
+          <p>
+            Сообщения сразу появятся в чатах этого приложения. В мессенджеры игроков они сами не уйдут. После отправки
+            изменить текст и список получателей будет нельзя.
           </p>
           <ErrorMessage error={error} />
         </Modal>
@@ -232,7 +235,7 @@ function TextField({ label, count, value, disabled, onChange }: TextFieldProps) 
       />
       <div className={styles.actions}>
         <span className={styles.muted}>
-          <Hint text="Вместо подстановки каждый игрок увидит данные из своего профиля.">Вставить:</Hint>
+          <Hint text="Нажмите, чтобы добавить в текст данные игрока, например любимую игру. У каждого получателя они будут свои.">Вставить:</Hint>
         </span>
         {Object.entries(PLACEHOLDERS).map(([token, { title }]) => (
           <Button key={token} variant="soft" size="small" disabled={disabled} onClick={() => insert(token)}>

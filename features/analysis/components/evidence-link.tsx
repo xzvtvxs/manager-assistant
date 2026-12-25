@@ -17,14 +17,14 @@ export function EvidenceLinks({ messageIds, order, onOpen }: Props) {
 
   return (
     <span className={styles.evidence}>
-      <Hint text="Сообщения, на которых основан вывод AI. Номера совпадают с номерами в переписке.">Сообщения:</Hint>
+      <Hint text="Из этих сообщений AI сделал вывод. Нажмите на номер, чтобы увидеть сообщение в переписке.">Сообщения:</Hint>
       {items.map(({ id, number }) => (
         <Button
           key={id}
           variant="soft"
           size="small"
           aria-label={`Показать сообщение №${number}`}
-          data-hint={`Прокрутить переписку к сообщению №${number} и выделить его.`}
+          data-hint={`Показать сообщение №${number} в переписке.`}
           onClick={() => onOpen(id)}
         >
           №{number}

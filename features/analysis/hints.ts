@@ -5,17 +5,40 @@ import type {
   ReplyStatus,
   SituationType,
 } from "@/shared/server/generated/prisma/enums";
-import { DEPARTMENTS, SITUATIONS } from "./criteria";
 import type { RestrictionReason } from "./server/safety";
 
-export const situationHint = (type: SituationType) => `Что AI нашёл в переписке: ${SITUATIONS[type]}.`;
+/** Тексты для менеджера. Описания для AI лежат отдельно, в criteria.ts. */
+const SITUATION_HINTS: Record<SituationType, string> = {
+  stop_or_limit_request: "Игрок просит закрыть аккаунт, сделать паузу или поставить лимит. Не предлагайте ему бонусы и игру.",
+  return_to_play: "Раньше игрок просил остановиться или поставить лимит, а теперь хочет снова играть. Не предлагайте игру сами: сначала решает отдел ответственной игры.",
+  gambling_risk: "Похоже, игрок теряет контроль: например, хочет отыграться, жалеет о потерях или просит бонус после проигрыша.",
+  payment_problem: "У игрока не проходит депозит, задерживается вывод или есть сложности с проверкой документов.",
+  churn_threat: "Игрок недоволен, собирается уйти или сравнивает вас с конкурентами.",
+  account_rules: "Нужно проверить, не нарушены ли правила: например, аккаунтом или картой пользуются двое либо игрок сменил регион.",
+  broken_promise: "Менеджер что-то пообещал, но подтверждения нет, и игрок об этом напоминает.",
+  unanswered_request: "Игрок задал вопрос, но не получил ответа или ответили слишком общо.",
+  opt_out: "Игрок просит больше не присылать ему рассылки.",
+  engagement: "Обычное общение без проблемы: знакомство, поздравление или поддержание контакта.",
+  other: "Ситуация не подходит ни под одну из остальных тем. Подробности — в разборе переписки.",
+};
 
-export const departmentHint = (department: Department) => `Чем занимается отдел: ${DEPARTMENTS[department]}.`;
+export const situationHint = (type: SituationType) => SITUATION_HINTS[type];
+
+const DEPARTMENT_HINTS: Record<Department, string> = {
+  payments: "Помогает с депозитами и выводами.",
+  verification: "Проверяет документы игроков.",
+  support: "Решает технические проблемы и разбирает жалобы на поддержку.",
+  responsible_gaming: "Помогает, когда игрок хочет остановиться, поставить лимит или теряет контроль над игрой.",
+  risk_compliance: "Проверяет общие аккаунты и карты, а также смену региона.",
+  team_lead: "Решает конфликты и согласует особые условия для игроков.",
+};
+
+export const departmentHint = (department: Department) => DEPARTMENT_HINTS[department];
 
 export const REPLY_STATUS_HINTS: Record<ReplyStatus, string> = {
-  needs_reply: "По оценке AI, игрок ждёт ответа.",
-  needs_follow_up: "По оценке AI, к игроку нужно вернуться позже, например с обещанным результатом.",
-  no_action: "По оценке AI, отвечать игроку сейчас не нужно.",
+  needs_reply: "AI считает, что игрок ждёт вашего ответа.",
+  needs_follow_up: "Сейчас отвечать не нужно, но к игроку стоит вернуться позже: например, сообщить обещанный результат.",
+  no_action: "AI считает, что отвечать игроку сейчас не нужно.",
 };
 
 export const RESTRICTION_HINTS: Record<RestrictionReason, string> = {
@@ -28,16 +51,16 @@ export const RESTRICTION_HINTS: Record<RestrictionReason, string> = {
 };
 
 export const NOTE_KIND_HINTS: Record<NoteKind, string> = {
-  issue: "AI считает, что менеджер мог ответить лучше.",
-  strength: "AI считает, что менеджер ответил хорошо и это стоит повторять.",
+  issue: "AI считает, что здесь менеджер мог ответить лучше.",
+  strength: "AI считает, что менеджер ответил хорошо. Можно брать за образец.",
 };
 
 export const NOTE_CATEGORY_HINTS: Record<NoteCategory, string> = {
-  clarity: "Насколько ответ понятный и конкретный.",
-  tone: "Насколько вежливо и уместно общался менеджер.",
+  clarity: "Понятно ли менеджер ответил и по делу ли.",
+  tone: "Вежливо ли менеджер общался и подходил ли тон к ситуации.",
   speed: "Как быстро менеджер ответил игроку.",
-  follow_through: "Довёл ли менеджер вопрос до результата и выполнил ли обещанное.",
-  responsible_play: "Не подталкивал ли менеджер к игре и учёл ли признаки риска и просьбы остановиться.",
-  personalization: "Учёл ли менеджер особенности и историю этого игрока.",
-  other: "Замечание не подходит к остальным темам.",
+  follow_through: "Решил ли менеджер вопрос до конца и сделал ли то, что обещал.",
+  responsible_play: "Не подталкивал ли менеджер к игре того, кто просил остановиться или может терять контроль.",
+  personalization: "Учёл ли менеджер, что это за игрок и о чём с ним говорили раньше.",
+  other: "Не относится ни к одной из остальных тем.",
 };

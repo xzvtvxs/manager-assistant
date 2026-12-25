@@ -17,7 +17,7 @@ export function SystemStatus() {
   return (
     <dl className={styles.status}>
       <dt>
-        <Hint text="Сколько всего игроков, диалогов и сообщений сохранено в приложении.">База данных</Hint>
+        <Hint text="Сколько игроков, переписок и сообщений сейчас загружено.">База данных</Hint>
       </dt>
       <dd>
         {players + dialogs === 0
@@ -25,7 +25,7 @@ export function SystemStatus() {
           : `Игроков: ${players}, диалогов: ${dialogs}, сообщений: ${messages}`}
       </dd>
       <dt>
-        <Hint text="Для анализа нужен ключ OpenAI. Без него можно смотреть уже готовые разборы.">AI-анализ</Hint>
+        <Hint text="Чтобы AI читал переписки, приложению нужен ключ OpenAI. Без ключа доступны только уже готовые разборы.">AI-анализ</Hint>
       </dt>
       <dd>{data.llmConfigured ? "Ключ задан" : "Не задан OPENAI_API_KEY в .env.local"}</dd>
     </dl>

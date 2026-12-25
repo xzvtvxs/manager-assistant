@@ -16,7 +16,7 @@ export function NoteReviewList({ playerId, notes, messageOrder, onOpenMessage }:
   return (
     <section className={styles.section} aria-labelledby="notes-title">
       <h2 id="notes-title">
-        <Hint text="Что AI отметил в работе менеджера: замечания и удачные примеры. Проверено — значит, вы приняли решение.">
+        <Hint text="Что менеджер сделал хорошо, а что мог лучше, по мнению AI. Отметьте, согласны ли вы: тогда пункт станет проверенным.">
           Качество ответов{notes.length > 0 && ` · проверено ${reviewed} из ${notes.length}`}
         </Hint>
       </h2>

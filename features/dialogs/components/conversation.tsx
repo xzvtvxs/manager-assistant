@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { needsTranslation, translationQuery } from "@/features/ai-text/api";
 import { Button } from "@/shared/ui/button";
 import { ErrorMessage } from "@/shared/ui/error-message";
+import { Loader } from "@/shared/ui/loader";
 import type { DialogView } from "../types";
 import styles from "./conversation.module.css";
 import { MessageItem, messageElementId } from "./message-item";
@@ -14,11 +15,11 @@ interface Props {
 }
 
 export function Conversation({ playerId, dialog, highlightedId }: Props) {
-  const [isTranslated, setIsTranslated] = useState(false);
+  const [isTranslated, setIsTranslated] = useState(true);
   const texts = [...new Set(dialog.messages.map(({ text }) => text.trim()).filter(needsTranslation))];
   const isEnabled = isTranslated && texts.length > 0;
   const { data, error, isFetching, refetch } = useQuery({ ...translationQuery(texts), enabled: isEnabled });
-  const translations = new Map(isEnabled && data ? texts.map((text, index) => [text, data[index]]) : []);
+  const isTranslating = isEnabled && isFetching && texts.some((text) => !data?.[text]);
 
   // Новое сообщение в открытой переписке сразу видно, как в мессенджере.
   const { id: dialogId, messages } = dialog;
@@ -35,13 +36,13 @@ export function Conversation({ playerId, dialog, highlightedId }: Props) {
       {texts.length > 0 && (
         <div className={styles.toolbar}>
           <Button
-            data-hint="Показать под сообщениями перевод на русский. Исходный текст остаётся на месте."
-            isLoading={isEnabled && isFetching && !data}
+            data-hint="Показать или скрыть перевод под сообщениями. Сами сообщения не меняются."
             aria-pressed={isTranslated}
             onClick={() => setIsTranslated(!isTranslated)}
           >
-            {isTranslated ? "Скрыть перевод" : "Перевести на русский"}
+            {isTranslated ? "Скрыть перевод" : "Показать перевод"}
           </Button>
+          {isTranslating && <Loader>Переводим сообщения…</Loader>}
           {isEnabled && !isFetching && <ErrorMessage error={error} onRetry={() => void refetch()} />}
         </div>
       )}
@@ -54,7 +55,7 @@ export function Conversation({ playerId, dialog, highlightedId }: Props) {
             number={index + 1}
             manager={dialog.manager}
             isHighlighted={message.id === highlightedId}
-            translation={translations.get(message.text.trim())}
+            translation={isEnabled ? data?.[message.text.trim()] : undefined}
           />
         ))}
       </ol>

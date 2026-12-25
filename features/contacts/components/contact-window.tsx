@@ -27,7 +27,7 @@ export function ContactWindow({ week, allContacts }: Props) {
     <Card as="section" className={styles.window} aria-labelledby="contacts-title">
       <div className={styles.row}>
         <h3 id="contacts-title">
-          <Hint text="Какой по счёту контакт с игроком был на этой неделе, с понедельника по воскресенье.">Контакты за неделю</Hint>
+          <Hint text="Когда вы общались с игроком на этой неделе, с понедельника по воскресенье, и каким по счёту за всё время был этот контакт.">Контакты за неделю</Hint>
         </h3>
         <span className={styles.muted}>
           {formatDate(weekStart)} – {formatDate(weekEnd)}

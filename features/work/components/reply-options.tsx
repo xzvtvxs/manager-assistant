@@ -2,6 +2,7 @@ import { useState } from "react";
 import { addReplies, refreshReplies } from "@/features/ai-text/api";
 import { RefineReply } from "@/features/ai-text/components/refine-reply";
 import { ReplyTranslation } from "@/features/ai-text/components/reply-translation";
+import { useReplyTranslations, type TranslationState } from "@/features/ai-text/hooks";
 import { MAX_REPLIES, type RefreshResult } from "@/features/ai-text/schemas";
 import type { ReplyView } from "@/features/dialogs/types";
 import { useUiStore } from "@/shared/store/ui-store";
@@ -52,6 +53,9 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
   };
   const isBusy = more.isPending || refresh.isPending || add.isPending || isAnalyzing;
   const hasDrafts = replies.some(({ id }) => drafts[draftKeyOf(dialogId, id)] !== undefined);
+  const savedText = ({ text, usedText }: ReplyView) => usedText ?? text;
+  const currentText = (item: ReplyView) => drafts[draftKeyOf(dialogId, item.id)] ?? savedText(item);
+  const translationOf = useReplyTranslations(replies.map(savedText), replies.map(currentText));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const reply =
     replies.find(({ id }) => id === selectedId) ?? replies.find(({ usedText }) => usedText !== null) ?? replies[0];
@@ -60,7 +64,7 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
   const refreshButton = {
     variant: "primary" as const,
     "data-hint":
-      "AI учтёт последний разбор и все сообщения чата и заменит неотправленные варианты новыми. Если после разбора что-то изменилось, сначала обновится разбор.",
+      "AI перечитает чат и предложит новые ответы вместо тех, что вы ещё не отправили.",
     isLoading: refresh.isPending || isAnalyzing,
     disabled: isBusy,
     children: refresh.isPending || isAnalyzing ? "Обновляем…" : "Обновить варианты",
@@ -78,8 +82,8 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
             {...refreshButton}
             question="Обновить варианты ответа?"
             details={[
-              isOutdated && "Сначала обновится разбор, вместе с ним заменится план, отметки в нём не переносятся.",
-              hasDrafts && "Ваши правки в неотправленных вариантах пропадут.",
+              isOutdated && "В чате или профиле есть изменения, поэтому AI сначала обновит разбор и план. Отметки о выполненных шагах придётся поставить заново.",
+              hasDrafts && "Ваши правки в ответах, которые вы ещё не отправили, пропадут.",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -90,7 +94,7 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
           <Button {...refreshButton} onClick={() => refresh.mutate(dialogId)} />
         )}
         <Button
-          data-hint={blocked ?? "AI предложит до трёх вариантов с другим подходом. Нынешние останутся."}
+          data-hint={blocked ?? "AI предложит ещё до трёх ответов, непохожих на эти. Нынешние останутся."}
           isLoading={more.isPending}
           disabled={blocked !== null || isBusy}
           onClick={() => more.mutate(dialogId, { onSuccess: ([firstId]) => setSelectedId(firstId) })}
@@ -106,25 +110,28 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
   return (
     <section className={styles.section} aria-labelledby="replies-title">
       <h2 id="replies-title">
-        <Hint text="Готовые тексты для игрока на его языке. Выберите вариант, поправьте текст и отправьте сами.">
+        <Hint text="Готовые ответы на языке игрока. Выберите подходящий, поправьте, если нужно, и отправьте игроку сами.">
           Варианты ответа{replies.length > 0 && ` · ${replies.length}`}
         </Hint>
       </h2>
       {reply ? (
         <>
           <div className={styles.variants} role="group" aria-label="Выбор варианта">
-            {replies.map(({ id, approach, text, usedText }) => {
-              const current = drafts[draftKeyOf(dialogId, id)] ?? usedText ?? text;
+            {replies.map((item) => {
+              const { id, approach, usedText } = item;
+              const current = currentText(item);
+              const translation = translationOf(current)?.text;
               return (
                 <div key={id} className={styles.variantRow}>
                   <Button
                     className={styles.variant}
-                    data-hint="Открыть этот вариант ниже. Правки в других вариантах сохранятся."
+                    data-hint="Показать этот ответ. Ваши правки в других ответах сохранятся."
                     aria-pressed={id === reply.id}
                     onClick={() => setSelectedId(id)}
                   >
                     <strong>{usedText === null ? approach : `${approach} ✓`}</strong>
                     <span className={styles.preview}>{current}</span>
+                    {translation && <span className={styles.preview}>Перевод: {translation}</span>}
                   </Button>
                   {usedText === null && (
                     <AddToChatButton
@@ -146,6 +153,7 @@ export function ReplyOptions({ playerId, dialogId, replies, isOutdated, isAnalyz
             key={reply.id}
             draftKey={draftKeyOf(dialogId, reply.id)}
             reply={reply}
+            translation={translationOf(currentText(reply))}
             generationBlocked={generationBlocked}
             isBusy={isBusy}
             error={add.error}
@@ -177,7 +185,7 @@ function AddToChatButton({ text, onAdd, disabled, ...props }: AddToChatProps) {
   const notes = unfilledNotes(text);
   const button = {
     "data-hint":
-      "Ответ сразу появится в переписке, шаг «ответить» закроется, контакт за неделю засчитается. Самому игроку сообщение не отправляется.",
+      "Отметить, что вы так ответили: текст появится в переписке, а контакт за неделю засчитается. Самому игроку ничего не придёт, отправьте ему текст в мессенджере.",
     disabled: disabled || !text.trim(),
     ...props,
   };
@@ -186,7 +194,7 @@ function AddToChatButton({ text, onAdd, disabled, ...props }: AddToChatProps) {
     <ConfirmButton
       {...button}
       question="Добавить незаполненный ответ?"
-      details={`В тексте остались места для точных данных: ${notes.join(", ")}.`}
+      details={`Вы ещё не заполнили: ${notes.join(", ")}. Лучше вернуться и вписать точные данные вместо квадратных скобок.`}
       confirmText="Всё равно добавить"
       onConfirm={onAdd}
     />
@@ -196,6 +204,8 @@ function AddToChatButton({ text, onAdd, disabled, ...props }: AddToChatProps) {
 interface EditorProps {
   draftKey: string;
   reply: ReplyView;
+  /** null — ответ уже на русском. */
+  translation: TranslationState | null;
   generationBlocked: string | null;
   isBusy: boolean;
   /** Почему не удалось добавить ответ в чат. */
@@ -203,7 +213,7 @@ interface EditorProps {
   onAdd: (text: string) => void;
 }
 
-function ReplyEditor({ draftKey, reply, generationBlocked, isBusy, error, onAdd }: EditorProps) {
+function ReplyEditor({ draftKey, reply, translation, generationBlocked, isBusy, error, onAdd }: EditorProps) {
   const draft = useUiStore((state) => state.replyDrafts[draftKey]);
   const setReplyDraft = useUiStore((state) => state.setReplyDraft);
   const clearReplyDraft = useUiStore((state) => state.clearReplyDraft);
@@ -217,29 +227,30 @@ function ReplyEditor({ draftKey, reply, generationBlocked, isBusy, error, onAdd 
     <div className={styles.editor}>
       <p className={styles.badges}>
         {reply.isSafeTemplate && (
-          <Hint text="Текст написан заранее, а не AI: игрок под ограничением или отказался от рассылок, поэтому рискованных предложений здесь нет.">
+          <Hint text="Для этого игрока есть ограничение, или он отказался от рассылок. Поэтому здесь проверенный готовый текст, а не ответ от AI: в нём нет бонусов и приглашений в игру.">
             <Badge>Готовый безопасный шаблон</Badge>
           </Hint>
         )}
         {reply.usedText !== null && (
-          <Hint text="Этот ответ уже есть в переписке. Сохранён текст с вашими правками.">
+          <Hint text="Вы уже добавили этот ответ в переписку, вместе со своими правками.">
             <Badge tone="success">Добавлен в чат</Badge>
           </Hint>
         )}
       </p>
       <Textarea
         aria-label="Текст ответа"
-        data-hint="Текст можно править. Правки сохраняются в этом браузере, пока вы не добавите ответ в чат или не сбросите их."
+        data-hint="Текст можно менять. Правки не пропадут, даже если закрыть страницу, но видны они только в этом браузере."
         rows={6}
         maxLength={5000}
         value={text}
         disabled={isBusy}
         onChange={(event) => setReplyDraft(draftKey, event.target.value)}
       />
+      <ReplyTranslation translation={translation} />
       {notes.length > 0 && (
         <Notice>
           <p>
-            <Hint text="В квадратных скобках — то, чего AI не знает. Замените их в тексте на точные данные.">
+            <Hint text="AI не знает этих данных и оставил для них место в квадратных скобках. Впишите их сами перед отправкой.">
               Перед отправкой заполните:
             </Hint>{" "}
             {notes.join(", ")}
@@ -249,7 +260,7 @@ function ReplyEditor({ draftKey, reply, generationBlocked, isBusy, error, onAdd 
       <div className={styles.actions}>
         <Button
           variant="primary"
-          data-hint="Скопировать текст, чтобы вставить его в мессенджер. Игроку ничего не отправляется."
+          data-hint="Скопировать ответ, чтобы вставить его в мессенджер и отправить игроку."
           disabled={!text.trim()}
           onClick={() => void copyText(text)}
         >
@@ -260,7 +271,7 @@ function ReplyEditor({ draftKey, reply, generationBlocked, isBusy, error, onAdd 
         </AddToChatButton>
         {draft !== undefined && draft !== saved && (
           <Button
-            data-hint="Вернуть текст, который был до ваших правок."
+            data-hint="Убрать ваши правки и вернуть исходный текст."
             disabled={isBusy}
             onClick={() => clearReplyDraft(draftKey)}
           >
@@ -268,7 +279,6 @@ function ReplyEditor({ draftKey, reply, generationBlocked, isBusy, error, onAdd 
           </Button>
         )}
       </div>
-      <ReplyTranslation text={text} />
       {!reply.isSafeTemplate && (
         <RefineReply
           replyId={reply.id}

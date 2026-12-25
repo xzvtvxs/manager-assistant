@@ -27,7 +27,7 @@ export function TeamHandoffs({ handoffs, onOpen }: { handoffs: TeamHandoff[]; on
   return (
     <section className={styles.section} aria-labelledby="team-handoffs-title">
       <h2 id="team-handoffs-title">
-        <Hint text="Вопросы, переданные другим отделам и ещё не решённые. Нажмите на строку, чтобы открыть игрока.">
+        <Hint text="Вопросы, которые сейчас решают другие отделы. Нажмите на строку, чтобы открыть игрока.">
           Открытые передачи · {handoffs.length}
         </Hint>
       </h2>
@@ -39,7 +39,7 @@ export function TeamHandoffs({ handoffs, onOpen }: { handoffs: TeamHandoff[]; on
               <span className={styles.badges}>
                 <strong><PlayerName playerId={playerId} /></strong>
                 <Badge hint={departmentHint(department)}>{DEPARTMENT_TITLES[department]}</Badge>
-                <Badge hint="Статус передачи. Его меняет менеджер в карточке игрока.">{HANDOFF_STATUS_TITLES[status]}</Badge>
+                <Badge hint="На каком этапе вопрос. Это отмечает менеджер в карточке игрока.">{HANDOFF_STATUS_TITLES[status]}</Badge>
                 {manager && <span className={styles.hint}>{manager}</span>}
               </span>
               <span className={styles.clamp}>{text}</span>
@@ -61,21 +61,21 @@ export function TeamNotes({ notes, onOpen }: { notes: TeamNote[]; onOpen: OpenPl
   return (
     <section className={styles.section} aria-labelledby="team-notes-title">
       <h2 id="team-notes-title">
-        <Hint text="Что AI отметил в работе менеджеров. Нажмите на строку, чтобы открыть игрока и принять решение.">
+        <Hint text="Что менеджеры сделали хорошо, а что могли лучше, по мнению AI. Нажмите на строку, чтобы открыть игрока и решить, согласны ли вы.">
           Качество ответов · {shown.length}
         </Hint>
       </h2>
       <div className={styles.actions}>
         <Select
           label="Решение"
-          hint="Показать замечания с определённым решением тимлида."
+          hint="Выберите, что показать: например, только то, что тимлид ещё не проверил."
           options={DECISION_OPTIONS}
           value={decision}
           onChange={setDecision}
         />
         <Select
           label="Вид"
-          hint="Показать только замечания или только удачные примеры."
+          hint="Выберите, что показать: замечания или удачные примеры."
           options={KIND_OPTIONS}
           value={kind}
           onChange={setKind}
@@ -96,7 +96,7 @@ export function TeamNotes({ notes, onOpen }: { notes: TeamNote[]; onOpen: OpenPl
                   {NOTE_KIND_TITLES[kind]}
                 </Badge>
                 <Badge hint={NOTE_CATEGORY_HINTS[category]}>{NOTE_CATEGORY_TITLES[category]}</Badge>
-                {decision && <Badge hint="Решение тимлида по этому замечанию.">{DECISION_TITLES[decision]}</Badge>}
+                {decision && <Badge hint="Согласен ли тимлид с тем, что отметил AI.">{DECISION_TITLES[decision]}</Badge>}
                 <span className={styles.hint}>{manager}</span>
               </span>
               <span>{summary}</span>

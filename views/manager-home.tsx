@@ -53,7 +53,7 @@ export function ManagerHome({ manager, queue, tab, onTabChange, onOpenPlayer }: 
           {
             id: "today",
             title: "Сегодня",
-            hint: "Напоминания и игроки, которые ждут ответа. Число — сколько напоминаний пора выполнить.",
+            hint: "Чем заняться сегодня: напоминания и игроки, которые ждут ответа. Число — о скольких делах пора вспомнить.",
             openCount: reminders.data?.reminders.filter(({ dueDate }) => asOf !== null && dueDate <= asOf).length,
             content: (
               <>
@@ -69,7 +69,7 @@ export function ManagerHome({ manager, queue, tab, onTabChange, onOpenPlayer }: 
           {
             id: "contacts",
             title: "Контакты за неделю",
-            hint: "С кем контакт на этой неделе был, а с кем ещё нужен.",
+            hint: "С кем вы уже общались на этой неделе, а кому ещё нужно написать.",
             content: (
               <>
                 {contacts.isPending && <Loader>Загружаем контакты…</Loader>}
@@ -81,7 +81,7 @@ export function ManagerHome({ manager, queue, tab, onTabChange, onOpenPlayer }: 
           {
             id: "handoffs",
             title: "Передачи",
-            hint: "Все вопросы, которые вы передали другим отделам. Число — сколько ещё не решено.",
+            hint: "Вопросы, с которыми вам помогают другие отделы. Число — сколько ещё не решено.",
             openCount: handoffs.data?.handoffs.filter(({ status }) => status !== "resolved").length,
             content: (
               <>
@@ -134,7 +134,7 @@ function Waiting({ items, onOpen }: { items: QueueItem[]; onOpen: OpenPlayer }) 
   return (
     <section className={work.section}>
       <h2>
-        <Hint text="Игрок написал последним, и ответа ещё не было. Сверху те, кто ждёт дольше всех.">
+        <Hint text="Эти игроки написали, но ещё не получили ответа. Сверху те, кто ждёт дольше всех.">
           Ждут ответа · {items.length}
         </Hint>
       </h2>

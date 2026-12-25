@@ -16,7 +16,7 @@ interface Props {
   number: number;
   manager: string;
   isHighlighted: boolean;
-  /** Перевод на русский, если его включили. */
+  /** Перевод на русский, если он нужен, готов и не скрыт. */
   translation?: string;
 }
 
@@ -44,13 +44,13 @@ function ManualNote({ playerId, messageId, isMailing }: { playerId: string; mess
   return (
     <>
       <span className={styles.manual}>
-        <Badge hint="Этого сообщения нет в загруженных файлах. Если оно придёт с новым файлом, копия уберётся сама.">
+        <Badge hint="Это сообщение добавили в приложении, в загруженных файлах его нет. Если оно появится в новом файле, дубля не будет.">
           {isMailing ? "Рассылка" : "Добавлено вручную"}
         </Badge>
         <ConfirmButton
           size="small"
           question="Удалить сообщение?"
-          details="Оно пропадёт из переписки. Если это отмеченный ответ или рассылка, отметка об отправке тоже снимется."
+          details="Сообщение исчезнет из переписки в приложении. Если это ответ из вариантов или рассылка, они снова будут считаться неотправленными."
           confirmText="Удалить"
           disabled={isPending}
           onConfirm={() => mutate(messageId)}

@@ -8,7 +8,7 @@ export function PlayerReminders({ playerId, reminders, asOf }: { playerId: strin
   return (
     <section className={styles.section} aria-labelledby="reminders-title">
       <h2 id="reminders-title">
-        <Hint text="Когда вернуться к этому игроку. В назначенный день он сам появится в очереди и в списке «Сегодня».">
+        <Hint text="Выберите день, и приложение напомнит об игроке: он появится в очереди и в списке «Сегодня».">
           Напоминания
         </Hint>
       </h2>

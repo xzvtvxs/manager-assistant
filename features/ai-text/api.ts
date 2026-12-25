@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import type { RefineRequest, RefreshResult, RegenerateRequest } from "./schemas";
 
@@ -8,13 +8,18 @@ export const needsTranslation = (text: string) => {
   return /\p{L}/u.test(content) && !/[а-яё]/i.test(content);
 };
 
-/** Переводы в том же порядке, что и тексты. Сервер хранит готовые, поэтому повтор ничего не стоит. */
+/** Переводы по исходному тексту. Сервер хранит готовые, поэтому повтор ничего не стоит. */
 export const translationQuery = (texts: string[]) =>
   queryOptions({
     queryKey: ["translation", texts],
-    queryFn: async ({ signal }) =>
-      (await api.post<{ translations: string[] }>("/translations", { texts }, { signal })).data.translations,
-    staleTime: Infinity,
+    queryFn: async ({ signal }): Promise<Record<string, string>> => {
+      const { data } = await api.post<{ translations: string[] }>("/translations", { texts }, { signal });
+      return Object.fromEntries(texts.map((text, index) => [text, data.translations[index]]));
+    },
+    // Пока переводится новый текст, готовые переводы остальных не пропадают.
+    placeholderData: keepPreviousData,
+    // Перевод текста не меняется. static — не запрашивать его заново, даже когда обновляются все данные.
+    staleTime: "static",
     retry: false,
   });
 

@@ -30,7 +30,7 @@ export function DashboardView() {
           <Select
             label="Менеджер"
             hideLabel
-            hint="Статистика и получатели рассылки одного менеджера. Выбор на рабочем месте не меняется."
+            hint="Показать цифры и игроков только одного менеджера. На рабочем месте ничего не изменится."
             options={[{ value: "", label: "Все менеджеры" }, ...data.managers.map((name) => ({ value: name, label: name }))]}
             value={manager ?? ""}
             onChange={(name) => setManager(name || null)}

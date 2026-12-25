@@ -46,7 +46,7 @@ export function MailingPanel({ manager }: { manager: string | null }) {
     <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title">
       <div>
         <h2 id="mailing-title">
-          <Hint text="Выберите игроков и каналы, напишите текст и отправьте. Сообщения сразу появятся в чатах игроков.">
+          <Hint text="Одно сообщение сразу многим игрокам. Выберите получателей, напишите текст и отправьте: он появится в чатах этого приложения.">
             Массовая рассылка
           </Hint>
         </h2>

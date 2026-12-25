@@ -38,7 +38,7 @@ export function HandoffForm({ playerId, stepId, department: initialDepartment, t
     >
       <Select
         label="Отдел"
-        hint={`Кому передать вопрос. ${departmentHint(department)}`}
+        hint={`Кто поможет с вопросом. Выбранный отдел: ${departmentHint(department)}`}
         options={DEPARTMENT_OPTIONS}
         value={department}
         disabled={isPending}
@@ -46,7 +46,7 @@ export function HandoffForm({ playerId, stepId, department: initialDepartment, t
       />
       <Textarea
         label="Суть, что известно и чего не хватает"
-        labelHint="Опишите вопрос так, чтобы отдел понял его без переписки: что случилось, что уже известно и что нужно уточнить."
+        labelHint="Отдел не видит переписку, поэтому напишите, что случилось, что уже известно и какая нужна помощь."
         rows={4}
         maxLength={5000}
         value={text}
@@ -57,7 +57,7 @@ export function HandoffForm({ playerId, stepId, department: initialDepartment, t
         <Button
           type="submit"
           variant="primary"
-          data-hint={`Сохранит передачу в приложении${stepId === undefined ? "" : " и закроет этот шаг плана"}. Отделу она не отправляется: сообщите ему сами.`}
+          data-hint={`Приложение запомнит, что вопрос у отдела${stepId === undefined ? "" : ", и закроет этот шаг плана"}. Самому отделу ничего не придёт: напишите ему сами.`}
           isLoading={isPending}
           disabled={!text.trim()}
         >

@@ -31,7 +31,7 @@ export function RenamePlayer({ playerId, titleId }: { playerId: string; titleId:
         </h2>
         {draft === null && (
           <Button
-            data-hint="Дать игроку понятное имя. Его увидят все менеджеры, ID останется в скобках. Игроку и AI имя не передаётся."
+            data-hint="Дайте игроку имя, по которому его легко узнать. Его увидят все менеджеры, а сам игрок — нет. ID останется рядом в скобках."
             onClick={() => setDraft(alias)}
           >
             Переименовать
@@ -63,7 +63,7 @@ export function RenamePlayer({ playerId, titleId }: { playerId: string; titleId:
             Сохранить
           </Button>
           {alias && (
-            <Button data-hint="Убрать псевдоним и снова показывать только ID." disabled={isPending} onClick={() => save("")}>
+            <Button data-hint="Удалить имя, которое вы дали игроку. Останется только ID." disabled={isPending} onClick={() => save("")}>
               Убрать
             </Button>
           )}

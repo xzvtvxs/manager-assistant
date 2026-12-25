@@ -85,7 +85,7 @@ export function PanelResizer({ panel }: { panel: SidePanel }) {
       aria-valuenow={width}
       aria-valuemin={min}
       aria-valuemax={max}
-      data-hint="Потяните, чтобы изменить ширину. Двойной клик — исходная ширина"
+      data-hint="Потяните, чтобы сделать панель шире или уже. Двойной клик вернёт обычную ширину."
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onLostPointerCapture={handleDragEnd}

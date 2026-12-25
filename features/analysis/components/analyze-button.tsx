@@ -25,7 +25,7 @@ export function AnalyzeButton() {
   return (
     <section className={styles.section} aria-labelledby="analysis-title">
       <h2 id="analysis-title">
-        <Hint text="AI читает переписки и готовит разбор, варианты ответа и план. Игрокам ничего не отправляется.">AI-анализ</Hint>
+        <Hint text="AI читает переписки, объясняет, что происходит, и предлагает ответы и план действий. Игрокам он ничего не отправляет.">AI-анализ</Hint>
       </h2>
       <BatchProgress
         progress={data}
@@ -35,7 +35,7 @@ export function AnalyzeButton() {
       <Button
         variant="primary"
         className={styles.button}
-        data-hint="Разобрать новые и изменившиеся диалоги, а также те, где была ошибка. Готовые повторно не разбираются."
+        data-hint="AI прочитает переписки, которые ещё не разобраны, изменились или в прошлый раз закончились ошибкой. Остальные не тронет."
         isLoading={data.batchRunning || start.isPending}
         disabled={pending === 0}
         onClick={() => start.mutate()}

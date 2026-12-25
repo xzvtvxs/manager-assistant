@@ -52,7 +52,7 @@ export function AssistantPanel({ player, dialog, role, onOpenMessage }: Props) {
           restrictions.length > 0 && (
             <Notice tone="critical" className={styles.restrictionBar} role="note">
               <strong>
-                <Hint text="Действует режим ограничения: такие предложения могут навредить игроку. Вместо текстов AI показываются готовые безопасные шаблоны.">
+                <Hint text="Такие предложения могут навредить этому игроку. Поэтому вместо ответов от AI здесь проверенные готовые тексты.">
                   Не предлагать бонусы, депозиты и возврат в игру
                 </Hint>
               </strong>
@@ -84,7 +84,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
     sections.push({
       id: "analysis",
       title: "Разбор",
-      hint: "Что происходит в переписке: краткий итог и ситуации, которые нашёл AI.",
+      hint: "Что происходит в переписке: коротко о главном и что волнует игрока.",
       content: <AnalysisPanel key={dialog.id} dialog={dialog} onOpenMessage={onOpenMessage} />,
     });
   }
@@ -93,7 +93,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
     sections.push({
       id: "notes",
       title: "Качество",
-      hint: "Оценка ответов менеджера. Число — сколько замечаний ещё ждут вашего решения.",
+      hint: "Как менеджер отвечает игроку, по мнению AI. Число — сколько отметок вы ещё не проверили.",
       openCount: analysis.notes.filter(({ review }) => !review).length,
       content: (
         <NoteReviewList
@@ -135,7 +135,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
       {
         id: "reply",
         title: "Ответ",
-        hint: "Готовые варианты сообщения игроку. Число 1 — ни один вариант ещё не добавлен в чат.",
+        hint: "Готовые ответы игроку. Цифра 1 значит, что вы ещё не выбрали ответ и не добавили его в чат.",
         openCount: awaitsReply ? 1 : 0,
         content: (
           <>
@@ -155,7 +155,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
       {
         id: "plan",
         title: "План",
-        hint: "Что сделать по игроку. Число — сколько шагов и сигналов ещё не закрыто.",
+        hint: "Что нужно сделать для игрока. Число — сколько дел осталось.",
         openCount: openSteps + openSignals,
         content: (
           <>
@@ -169,7 +169,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
     sections.push({
       id: "plan",
       title: "Сигналы",
-      hint: "Необычное в цифрах профиля. Число — сколько сигналов ещё не проверено.",
+      hint: "На что обратить внимание в профиле: например, завис вывод или упали депозиты. Число — сколько вы ещё не проверили.",
       openCount: openSignals,
       content: signalList,
     });
@@ -178,7 +178,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
   sections.push({
     id: "handoffs",
     title: "Передачи",
-    hint: "Вопросы, переданные другим отделам. Число — сколько ещё не решено.",
+    hint: "Вопросы, с которыми помогают другие отделы. Число — сколько ещё не решено.",
     openCount: handoffs.filter(({ status }) => status !== "resolved").length,
     content: <HandoffList playerId={profile.id} handoffs={handoffs} asOf={asOf} />,
   });
@@ -186,7 +186,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
     {
       id: "memo",
       title: "Заметки",
-      hint: "Напоминания и заметки об игроке. Число — сколько напоминаний уже пора выполнить.",
+      hint: "Напоминания и заметки об игроке. Число — о скольких делах пора вспомнить.",
       openCount: reminders.filter(({ dueDate }) => asOf !== null && dueDate <= asOf).length,
       content: (
         <>
@@ -198,7 +198,7 @@ function getSections({ player, dialog, role, author, onOpenMessage }: Props & { 
     {
       id: "history",
       title: "История",
-      hint: "Что уже делали по этому игроку, включая прежние анализы.",
+      hint: "Всё, что менеджеры уже сделали для этого игрока.",
       content: <HistoryList playerId={profile.id} />,
     },
   );

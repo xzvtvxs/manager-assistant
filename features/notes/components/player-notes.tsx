@@ -24,7 +24,7 @@ export function PlayerNotes({ playerId, notes, author }: Props) {
   return (
     <section className={styles.section} aria-labelledby="player-notes-title">
       <h2 id="player-notes-title">
-        <Hint text="Договорённости, итоги звонков и привычки игрока. Заметки видят все менеджеры, в AI они не передаются.">
+        <Hint text="Запишите то, что важно помнить об игроке: договорённости, итоги звонка, привычки. Заметки видят все менеджеры, но не AI.">
           Заметки
         </Hint>
       </h2>
@@ -81,7 +81,7 @@ function NoteItem({ playerId, note: { id, author, text, createdAt } }: { playerI
             </Button>
             <ConfirmButton
               question="Удалить заметку?"
-              details="Она пропадёт у всех менеджеров. Вернуть её нельзя."
+              details="Заметка исчезнет у всех менеджеров. Вернуть её не получится."
               confirmText="Удалить"
               disabled={isPending}
               onConfirm={() => remove.mutate(id)}

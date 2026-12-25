@@ -17,7 +17,7 @@ export function SignalList({ playerId, signals }: { playerId: string; signals: S
   return (
     <section className={styles.section} aria-labelledby="signals-title">
       <h2 id="signals-title">
-        <Hint text="Необычное в цифрах профиля: депозиты, выводы, даты. Находят простые правила, а не AI.">
+        <Hint text="На что обратить внимание в профиле: например, завис вывод, упали депозиты или скоро день рождения.">
           Сигналы профиля
         </Hint>
       </h2>

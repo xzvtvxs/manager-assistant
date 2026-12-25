@@ -1,33 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import styles from "@/features/work/components/work.module.css";
-import { Button } from "@/shared/ui/button";
 import { ErrorMessage } from "@/shared/ui/error-message";
+import { Hint } from "@/shared/ui/hint";
 import { Loader } from "@/shared/ui/loader";
-import { needsTranslation, translationQuery } from "../api";
+import type { TranslationState } from "../hooks";
 
-/** Перевод черновика по кнопке. После правки текста прежний перевод скрывается: он уже не про этот текст. */
-export function ReplyTranslation({ text }: { text: string }) {
-  const [requested, setRequested] = useState<string | null>(null);
-  const content = text.trim();
-  const isShown = requested === content;
-  const { data, error, isFetching, refetch } = useQuery({ ...translationQuery([content]), enabled: isShown });
-  if (!needsTranslation(content)) return null;
-
+/** Перевод ответа под полем. Виден сразу: менеджер должен понимать, что отправляет. */
+export function ReplyTranslation({ translation }: { translation: TranslationState | null }) {
+  if (!translation) return null;
+  const { text, error, retry } = translation;
   return (
-    <>
-      <div className={styles.actions}>
-        <Button
-          data-hint="Показать, что вы отправляете, по-русски. Сам текст ответа не изменится."
-          aria-expanded={isShown}
-          onClick={() => setRequested(isShown ? null : content)}
-        >
-          {isShown ? "Скрыть перевод" : "Перевести на русский"}
-        </Button>
-      </div>
-      {isShown && isFetching && !data && <Loader>Переводим…</Loader>}
-      {isShown && !isFetching && <ErrorMessage error={error} onRetry={() => void refetch()} />}
-      {isShown && data && <p className={`${styles.translation} ${styles.text}`}>{data[0]}</p>}
-    </>
+    <div className={styles.translation}>
+      <p className={styles.hint}>
+        <Hint text="Так ваш ответ звучит по-русски. Игроку нужно отправить текст из поля выше. Если вы его измените, перевод обновится сам.">
+          Перевод для вас
+        </Hint>
+      </p>
+      {text !== null && <p className={styles.text}>{text}</p>}
+      {text === null && !error && <Loader>Переводим…</Loader>}
+      {text === null && <ErrorMessage error={error} onRetry={retry} />}
+    </div>
   );
 }

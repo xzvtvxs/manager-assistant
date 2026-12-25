@@ -89,9 +89,9 @@ export function AddMessage({ playerId, dialogId, manager }: Props) {
             {
               value: "manager",
               label: manager ?? "Менеджер",
-              hint: "Сообщение менеджера. Оно появится в переписке, но игроку в мессенджер не уйдёт.",
+              hint: "Записать то, что написали вы. Сообщение появится только здесь: игроку отправьте его сами в мессенджере.",
             },
-            { value: "player", label: "Игрок", hint: "Сообщение игрока. AI сразу разберёт переписку заново." },
+            { value: "player", label: "Игрок", hint: "Записать то, что ответил игрок. AI сразу обновит разбор переписки." },
           ]}
           selected={[author]}
           disabled={add.isPending}
@@ -103,7 +103,7 @@ export function AddMessage({ playerId, dialogId, manager }: Props) {
         {dialogId === undefined && (
           <Select
             label="Канал"
-            hint="Где идёт переписка."
+            hint="В каком мессенджере или почте вы переписываетесь с игроком."
             options={CHANNEL_OPTIONS}
             value={channel}
             disabled={add.isPending}

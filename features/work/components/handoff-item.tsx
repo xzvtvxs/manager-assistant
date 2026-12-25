@@ -51,18 +51,18 @@ export function HandoffItem({ playerId, handoff, asOf, onOpen }: Props) {
           </strong>
         </span>
         {isOverdue ? (
-          <Badge tone="critical" hint={`Ответ ждали до ${formatDate(dueDate)}. Уточните у отдела.`}>
+          <Badge tone="critical" hint={`Отдел должен был ответить до ${formatDate(dueDate)}. Напишите ему и узнайте, что с вопросом.`}>
             Просрочена
           </Badge>
         ) : (
-          isOpen && <Badge hint="Сколько прошло с создания передачи.">{formatDuration(ageMinutes)}</Badge>
+          isOpen && <Badge hint="Сколько времени назад вы передали вопрос.">{formatDuration(ageMinutes)}</Badge>
         )}
       </div>
       <p className={styles.text}>{text}</p>
       <div className={styles.actions}>
         <Select
           label="Статус"
-          hint="«Открыта» — отдел ещё не начал, «В работе» — занимается, «Решена» — вопрос закрыт. Меняйте вручную, когда узнаете от отдела."
+          hint="«Открыта» — отдел ещё не начал, «В работе» — занимается, «Решена» — вопрос закрыт. Сам статус не меняется: обновите его, когда отдел вам ответит."
           options={STATUS_OPTIONS}
           value={status}
           disabled={isPending}
@@ -70,7 +70,7 @@ export function HandoffItem({ playerId, handoff, asOf, onOpen }: Props) {
         />
         <DateInput
           label="Срок"
-          hint="До какого дня ждём ответ отдела. После него передача станет просроченной."
+          hint="До какого дня ждёте ответа. Если отдел не успеет, вопрос будет отмечен как просроченный."
           value={dueDraft ?? dueDate ?? ""}
           disabled={isPending}
           onChange={setDueDraft}
@@ -94,7 +94,7 @@ export function HandoffItem({ playerId, handoff, asOf, onOpen }: Props) {
           )}
           <div className={styles.actions}>
             <Button
-              data-hint="Записать, что ответил отдел: ответ увидят все, кто откроет игрока."
+              data-hint="Запишите, что ответил отдел. Это увидят все, кто откроет игрока."
               onClick={() => setDraft(response ?? "")}
             >
               {response ? "Изменить ответ" : "Записать ответ отдела"}

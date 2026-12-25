@@ -74,7 +74,7 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
           {dialogs.length > 1 ? (
             <Select
               label="Диалог"
-              hint="У игрока несколько переписок. Разбор справа относится к выбранной."
+              hint="У игрока несколько переписок. Выберите нужную: советы AI покажем именно для неё."
               options={dialogs.map(({ id, channel }) => ({ value: id, label: `${id} · ${channel}` }))}
               value={dialog.id}
               onChange={setDialogId}
@@ -82,7 +82,7 @@ function PlayerPanels({ player, role }: { player: PlayerDetails; role: Role }) {
           ) : (
             dialog && (
               <span className={styles.muted}>
-                <Hint text="Номер переписки и канал, в котором она идёт.">
+                <Hint text="Номер переписки и мессенджер или почта, где вы общаетесь.">
                   {dialog.id} · {dialog.channel}
                 </Hint>
               </span>

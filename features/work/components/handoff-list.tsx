@@ -18,7 +18,7 @@ export function HandoffList({ playerId, handoffs, asOf }: Props) {
   return (
     <section className={styles.section} aria-labelledby="handoffs-title">
       <h2 id="handoffs-title">
-        <Hint text="Вопросы этого игрока, которые решает другой отдел. Пока передача не решена, игрок остаётся в очереди.">
+        <Hint text="Вопросы игрока, с которыми помогают другие отделы. Пока вопрос не решён, игрок остаётся в очереди.">
           Передачи в отделы
         </Hint>
       </h2>
@@ -32,8 +32,8 @@ export function HandoffList({ playerId, handoffs, asOf }: Props) {
         <Button
           data-hint={
             isAdding
-              ? "Закрыть форму. Введённый текст не сохранится."
-              : "Передать вопрос отделу, даже если такого шага нет в плане."
+              ? "Закрыть форму. То, что вы написали, не сохранится."
+              : "Если с вопросом нужна помощь другого отдела, запишите его здесь."
           }
           aria-expanded={isAdding}
           onClick={() => setIsAdding(!isAdding)}

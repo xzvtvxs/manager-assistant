@@ -25,12 +25,12 @@ export function AnalysisSummary({ analysis, messageOrder, onOpenMessage }: Props
         </p>
       )}
       <h2>
-        <Hint text="Пересказ переписки, который составил AI. Детали сверяйте с сообщениями.">Кратко</Hint>
+        <Hint text="О чём переписка, в двух словах. Это написал AI, поэтому важные детали проверьте в сообщениях.">Кратко</Hint>
       </h2>
       <p>{analysis.summary}</p>
       {analysis.situations.length > 0 && (
         <h2>
-          <Hint text="Темы, которые AI нашёл в переписке. У каждой есть срочность и ссылки на сообщения, на которых основан вывод.">
+          <Hint text="Что волнует игрока и насколько это срочно. Рядом — номера сообщений, по которым AI это понял.">
             Ситуации · {analysis.situations.length}
           </Hint>
         </h2>
@@ -48,7 +48,7 @@ export function AnalysisSummary({ analysis, messageOrder, onOpenMessage }: Props
                     <LevelBadge level={level} />
                   </Hint>
                 ) : (
-                  <Hint text="По переписке видно, что вопрос уже закрыт.">
+                  <Hint text="Судя по переписке, этот вопрос уже решён. Делать ничего не нужно.">
                     <Badge tone="success">Решена</Badge>
                   </Hint>
                 )}

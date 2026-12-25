@@ -10,8 +10,8 @@ import { saveReview } from "../api";
 import styles from "./review.module.css";
 
 const DECISIONS = [
-  { value: "accepted", label: "Согласен", hint: "Подтвердить вывод AI. Повторное нажатие снимает решение." },
-  { value: "rejected", label: "Не согласен", hint: "Отклонить вывод AI, если он ошибся. Повторное нажатие снимает решение." },
+  { value: "accepted", label: "Согласен", hint: "AI прав. Чтобы отменить решение, нажмите ещё раз." },
+  { value: "rejected", label: "Не согласен", hint: "AI ошибся. Чтобы отменить решение, нажмите ещё раз." },
 ] as const;
 
 /** Повторное нажатие на решение снимает его. */
@@ -28,7 +28,7 @@ export function FindingReviewControls({ playerId, note }: { playerId: string; no
     <div className={styles.controls}>
       <Textarea
         aria-label={`Комментарий: ${note.summary}`}
-        data-hint="Необязательное пояснение к решению. Сохраняется вместе с ним."
+        data-hint="Объясните своё решение, если хотите. Комментарий сохранится вместе с ним."
         placeholder="Комментарий, если нужен"
         rows={2}
         maxLength={2000}
@@ -47,7 +47,7 @@ export function FindingReviewControls({ playerId, note }: { playerId: string; no
         {decision && comment.trim() !== savedComment && (
           <Button
             variant="primary"
-            data-hint="Сохранить новый комментарий. Решение останется прежним."
+            data-hint="Сохранить только комментарий. Само решение не изменится."
             disabled={isPending}
             onClick={() => save(decision)}
           >

@@ -12,7 +12,7 @@ export function HistoryList({ playerId }: { playerId: string }) {
   return (
     <section className={styles.section} aria-labelledby="history-title">
       <h2 id="history-title">
-        <Hint text="Ответы, шаги, передачи и напоминания, в том числе по прежним анализам. Время — когда это отметили в приложении.">
+        <Hint text="Всё, что менеджеры сделали для этого игрока: ответы, выполненные шаги, передачи и напоминания. Время — когда это отметили в приложении.">
           История работы
         </Hint>
       </h2>

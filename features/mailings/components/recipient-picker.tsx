@@ -76,7 +76,7 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
           label: `${FILTER_TITLES[channel]} · ${available.filter((player) => (channelOf(player) ?? "none") === channel).length}`,
           hint:
             channel === "none"
-              ? "Игроки без переписки. Чтобы добавить такого игрока, выберите ему канал в списке."
+              ? "С этими игроками ещё не переписывались. Чтобы добавить игрока, выберите в списке, куда ему написать."
               : "Показать игроков этого канала. Можно выбрать несколько каналов.",
         }))}
         selected={channels}
@@ -99,7 +99,7 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
             onChange={(option) => setProfile({ ...profile, [field]: option })}
           />
         ))}
-        <Checkbox checked={onlyNeedsContact} hint="Игроки, с которыми на этой неделе не было ни контакта, ни попытки." onChange={setOnlyNeedsContact}>
+        <Checkbox checked={onlyNeedsContact} hint="Показать только тех, с кем на этой неделе ещё не общались и кому не писали." onChange={setOnlyNeedsContact}>
           Нет контакта на этой неделе
         </Checkbox>
       </div>
@@ -161,7 +161,7 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
       )}
       {forbidden.length > 0 && (
         <div className={styles.muted}>
-          <Hint text="У игрока есть ограничение или он отписался от рассылок. Добавить его нельзя.">
+          <Hint text="Этим игрокам нельзя отправлять рассылки: они отписались или у них есть ограничение, например самоисключение.">
             Не получат рассылку · {forbidden.length}:
           </Hint>
           <ul className={styles.forbidden}>

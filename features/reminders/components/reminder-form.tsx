@@ -22,7 +22,7 @@ export function ReminderForm({ playerId, stepId, text: initialText, asOf }: Prop
     <div className={styles.editor}>
       <Textarea
         label="О чём напомнить"
-        labelHint="Игрок появится в списке «Сегодня» и в очереди в выбранный день. День считается от даты загруженных данных."
+        labelHint="В этот день игрок появится в списке «Сегодня» и в очереди. Сегодняшним днём считается дата загруженных данных, а не дата на вашем компьютере."
         rows={2}
         maxLength={1000}
         placeholder="Например: обещал кешбэк, проверить начисление"

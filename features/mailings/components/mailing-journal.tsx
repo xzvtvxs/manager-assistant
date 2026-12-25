@@ -32,7 +32,7 @@ export function MailingJournal({ mailings, openDraftId, isFormDirty, onOpenDraft
   return (
     <div className={styles.journal}>
       <h3>
-        <Hint text="Черновики и отправленные рассылки, новые сверху.">
+        <Hint text="Все ваши рассылки: и черновики, и отправленные. Новые сверху.">
           Журнал рассылок
         </Hint>
       </h3>
@@ -79,7 +79,7 @@ function Draft({ mailing, isOpen, isFormDirty, onOpen, onDeleted }: DraftProps) 
       <div className={styles.actions}>
         <Button
           data-hint={
-            isFormDirty ? "В форме есть несохранённые правки. Сначала сохраните их или начните заново." : undefined
+            isFormDirty ? "Сейчас в форме другая рассылка с несохранёнными правками. Сохраните её или нажмите «Начать заново»." : undefined
           }
           disabled={isOpen || isFormDirty || isPending}
           onClick={onOpen}
@@ -132,7 +132,7 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
       {waiting.length > 0 && (
         <div className={styles.actions}>
           <Button
-            data-hint="Этих сообщений в чатах ещё нет: рассылку только подготовили или сообщение удалили из переписки."
+            data-hint="Добавить в чаты приложения сообщения, которых там нет: их ещё не отправляли или потом удалили."
             isLoading={isPending}
             onClick={() => mutate(id, { onSuccess: () => showToast(`Рассылка № ${id} отправлена в чаты`) })}
           >
@@ -144,7 +144,7 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
         <div className={styles.channels}>
           <div className={styles.actions}>
             <Button
-              data-hint="Файл для сервиса рассылок: игрок, канал и готовый текст. Телефонов и адресов в нём нет."
+              data-hint="Скачать таблицу, чтобы отправить рассылку через другой сервис. В ней ID игрока, канал и готовый текст, но нет телефонов и адресов почты."
               disabled={allowed.length === 0}
               onClick={download}
             >
@@ -182,7 +182,7 @@ function Message({ recipient: { playerId, text, sentAt, forbiddenReasons } }: { 
       <div className={styles.actions}>
         <strong><PlayerName playerId={playerId} /></strong>
         {isBlocked ? (
-          <Hint text={`Ограничение появилось после подготовки рассылки: ${forbiddenText(forbiddenReasons)}.`}>
+          <Hint text={`Этому игроку больше нельзя отправлять рассылки. Причина: ${forbiddenText(forbiddenReasons)}.`}>
             <Badge tone="critical">Рассылка запрещена</Badge>
           </Hint>
         ) : (

@@ -59,7 +59,7 @@ export function WorkspaceView() {
       <h1 className="visually-hidden">Рабочее место</h1>
       <AppHeader asOf={data?.asOf}>
         {role === "lead" && playerId && (
-          <Button data-hint="Закрыть игрока и вернуться к сводке по менеджерам." onClick={() => openPlayer(null)}>
+          <Button data-hint="Закрыть игрока и посмотреть, как дела у всей команды." onClick={() => openPlayer(null)}>
             К обзору команды
           </Button>
         )}
@@ -75,7 +75,7 @@ export function WorkspaceView() {
           <Select
             label="Роль"
             hideLabel
-            hint="Менеджер работает со своими игроками, тимлид видит всю команду и проверяет качество ответов."
+            hint="Менеджер видит своих игроков. Тимлид видит всю команду и проверяет, как менеджеры отвечают."
             options={ROLE_OPTIONS}
             value={role}
             onChange={setRole}
@@ -85,7 +85,7 @@ export function WorkspaceView() {
           <Select
             label="Менеджер"
             hideLabel
-            hint="Чьих игроков показывать в очереди и в списке."
+            hint="Выберите менеджера, чтобы увидеть его игроков."
             options={[
               { value: "", label: role === "lead" ? "Все менеджеры" : "Выберите менеджера" },
               ...data.managers.map((name) => ({ value: name, label: name })),
@@ -195,13 +195,13 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
     <>
       <div className={styles.panelHeader}>
         <h2>
-          <Hint text="Игроки, по которым есть незакрытые дела. Самые срочные — сверху. Когда всё закрыто, игрок уходит из очереди.">
+          <Hint text="Игроки, которым нужно ваше внимание. Самые срочные — сверху. Когда все дела закрыты, игрок исчезает из очереди.">
             Очередь · {data.items.length}
           </Hint>
         </h2>
         <Select
           label="Срочность"
-          hint="Показать игроков только одного уровня. В скобках — сколько их."
+          hint="Показать только игроков с выбранной срочностью. В скобках — сколько их."
           options={levelOptions}
           value={level ?? ""}
           onChange={(value) => setLevel(value || null)}
@@ -219,14 +219,14 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
             type="search"
             className={styles.searchInput}
             aria-label="Найти игрока по имени или ID"
-            data-hint="Ищет среди всех игроков, даже если их нет в очереди. Enter открывает первого."
+            data-hint="Можно найти любого игрока, даже если его нет в очереди. Нажмите Enter, чтобы открыть первого из найденных."
             placeholder="Имя или ID"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={() => setSearch("")}
           />
           <Button
-            data-hint="Показать только тех, кто написал последним и ждёт ответа."
+            data-hint="Показать только игроков, которые ждут вашего ответа."
             aria-pressed={onlyWaiting}
             onClick={() => setOnlyWaiting(!onlyWaiting)}
           >
@@ -237,7 +237,7 @@ function Queue({ data, manager, role, selectedId }: QueueProps) {
           label="Мессенджеры"
           options={channelOptions(data.items, channels).map((option) => ({
             ...option,
-            hint: "Показать игроков с чатом в этом мессенджере. Можно выбрать несколько, повторное нажатие снимает выбор.",
+            hint: "Показать игроков, с которыми вы общаетесь здесь. Можно выбрать несколько, а чтобы убрать выбор, нажмите ещё раз.",
           }))}
           selected={channels}
           onToggle={(channel) =>
