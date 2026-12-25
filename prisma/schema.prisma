@@ -47,6 +47,10 @@ model Player {
   dialogs      Dialog[]
   signalChecks SignalCheck[]
   handoffs     Handoff[]
+  mailings     MailingRecipient[]
+  reminders    Reminder[]
+  notes        PlayerNote[]
+  alias        PlayerAlias?
 
   @@index([manager])
 }
@@ -74,7 +78,7 @@ enum MessageAuthor {
 }
 
 model Message {
-  /// `<dialog_id>:<позиция в исходном массиве с нуля>`
+  /// `<dialog_id>:<позиция в исходном массиве с нуля>`, у добавленных вручную — `manual-<uuid>`.
   id        String        @id
   dialogId  String
   position  Int
@@ -84,10 +88,13 @@ model Message {
   /// Значение только для сортировки.
   sentAt    DateTime
   text      String
+  /// Когда менеджер добавил сообщение в приложении. null — сообщение из файла.
+  addedAt   DateTime?
 
   dialog            Dialog              @relation(fields: [dialogId], references: [id], onDelete: Cascade)
   situationEvidence SituationEvidence[]
   noteEvidence      NoteEvidence[]
+  usedReply         ReplyOption?
 
   @@unique([dialogId, position])
 }
@@ -180,8 +187,11 @@ model ReplyOption {
   /// Текст, который менеджер фактически использовал после правок.
   usedText       String?
   usedAt         DateTime?
+  /// Сообщение в переписке, которое появилось после отметки об отправке.
+  usedMessageId  String?   @unique
 
   analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  usedMessage Message?    @relation(fields: [usedMessageId], references: [id], onDelete: SetNull)
 
   @@unique([analysisRunId, position])
 }
@@ -223,6 +233,7 @@ model ActionStep {
 
   analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
   handoff     Handoff?
+  reminder    Reminder?
 
   @@unique([analysisRunId, position])
 }
@@ -242,6 +253,10 @@ model Handoff {
   department Department
   text       String
   status     HandoffStatus @default(open)
+  /// До какого дня ждём ответ отдела, YYYY-MM-DD.
+  dueDate    String?
+  /// Что ответил отдел. Записывает менеджер.
+  response   String?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -251,6 +266,55 @@ model Handoff {
 
   @@index([playerId])
   @@index([status])
+}
+
+/// Напоминание вернуться к игроку. Как и передача, переживает повторный анализ.
+model Reminder {
+  id        Int       @id @default(autoincrement())
+  playerId  String
+  stepId    Int?      @unique
+  text      String
+  /// YYYY-MM-DD. Сравнивается с датой «сегодня» из загруженных данных.
+  dueDate   String
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  player Player      @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  step   ActionStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([playerId])
+}
+
+/// Заметка об игроке. В AI не передаётся.
+model PlayerNote {
+  id        Int      @id @default(autoincrement())
+  playerId  String
+  /// Кто выбран в шапке. null — автор неизвестен.
+  author    String?
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@index([playerId])
+}
+
+/// Понятное имя вместо ID. Хранится отдельно от Player: импорт его не трогает, а в AI и отпечаток анализа оно не попадает.
+model PlayerAlias {
+  playerId  String   @id
+  alias     String
+  updatedAt DateTime @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+/// Готовые переводы на русский, чтобы не платить за один текст дважды.
+model Translation {
+  /// SHA-256 исходного текста.
+  id        String   @id
+  text      String
+  createdAt DateTime @default(now())
 }
 
 /// Отметка о проверке сигнала профиля. Новый отпечаток данных требует новой проверки.
@@ -265,6 +329,44 @@ model SignalCheck {
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@unique([playerId, rule, fingerprint])
+}
+
+// ---------- Рассылка ----------
+
+enum MailingChannel {
+  telegram
+  whatsapp
+  email
+}
+
+/// Приложение ничего не отправляет: менеджер отправляет сам и ведёт отметки здесь.
+model Mailing {
+  id          Int       @id @default(autoincrement())
+  /// Менеджер, выбранный на дашборде. null — «Все».
+  manager     String?
+  textRu      String
+  textEn      String
+  /// null — черновик. После подтверждения текст и получатели не меняются.
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  recipients MailingRecipient[]
+}
+
+model MailingRecipient {
+  mailingId Int
+  playerId  String
+  channel   MailingChannel
+  /// Готовый текст с подстановками. В черновике его ещё нет.
+  text      String?
+  sentAt    DateTime?
+
+  mailing Mailing @relation(fields: [mailingId], references: [id], onDelete: Cascade)
+  player  Player  @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([mailingId, playerId])
+  @@index([playerId])
 }
 
 // ---------- Проверка тимлида ----------
