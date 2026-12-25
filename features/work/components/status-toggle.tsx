@@ -1,6 +1,14 @@
 import type { StepStatus } from "@/shared/server/generated/prisma/enums";
-import { Button } from "@/shared/ui/button";
-import styles from "./work.module.css";
+import { SegmentedControl } from "@/shared/ui/segmented-control";
+
+const OPTIONS = [
+  { value: "done", label: "Выполнено", hint: "Отметить, что это сделано. Повторное нажатие снимает отметку." },
+  {
+    value: "skipped",
+    label: "Пропустить",
+    hint: "Закрыть без выполнения, если это не нужно. Повторное нажатие снимает отметку.",
+  },
+] as const;
 
 interface Props {
   /** Что отмечается, для программ чтения с экрана. */
@@ -12,15 +20,13 @@ interface Props {
 
 /** Повторное нажатие снимает отметку. */
 export function StatusToggle({ label, status, disabled, onChange }: Props) {
-  const toggle = (value: StepStatus) => onChange(status === value ? "todo" : value);
   return (
-    <div className={styles.actions} role="group" aria-label={label}>
-      <Button aria-pressed={status === "done"} disabled={disabled} onClick={() => toggle("done")}>
-        Выполнено
-      </Button>
-      <Button aria-pressed={status === "skipped"} disabled={disabled} onClick={() => toggle("skipped")}>
-        Пропустить
-      </Button>
-    </div>
+    <SegmentedControl<StepStatus>
+      label={label}
+      options={OPTIONS}
+      selected={[status]}
+      disabled={disabled}
+      onToggle={(value) => onChange(status === value ? "todo" : value)}
+    />
   );
 }

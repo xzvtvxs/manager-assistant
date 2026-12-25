@@ -1,9 +1,10 @@
 import "server-only";
+import { appendMessage } from "@/features/messages/server/actions";
 import { profileSignals } from "@/features/signals/rules";
 import { AppError } from "@/shared/server/errors";
 import type { PrismaClient } from "@/shared/server/generated/prisma/client";
-import type { HandoffStatus, StepStatus } from "@/shared/server/generated/prisma/enums";
-import type { NewHandoff, SignalCheckInput } from "../schemas";
+import type { StepStatus } from "@/shared/server/generated/prisma/enums";
+import type { HandoffUpdate, NewHandoff, SignalCheckInput } from "../schemas";
 
 const notFound = (message: string) => new AppError("not_found", message, 404);
 
@@ -12,13 +13,39 @@ export async function setStepStatus(db: PrismaClient, stepId: number, status: St
   if (count === 0) throw notFound("Шаг плана не найден.");
 }
 
-/** Сохраняет текст, который менеджер отправил сам. Исходный вариант AI не меняется. */
+/**
+ * Сохраняет текст, который менеджер отправил сам. Исходный вариант AI не меняется.
+ * Ответ появляется в переписке и закрывает шаг «ответить»: отмечать одно и то же дважды не нужно.
+ */
 export async function markReplyUsed(db: PrismaClient, replyId: number, text: string): Promise<void> {
-  const { count } = await db.replyOption.updateMany({
-    where: { id: replyId },
-    data: { usedText: text, usedAt: new Date() },
+  await db.$transaction(async (tx) => {
+    const reply = await tx.replyOption.findUnique({
+      where: { id: replyId },
+      include: { usedMessage: true, analysisRun: { select: { id: true, dialogId: true } } },
+    });
+    if (!reply) throw notFound("Вариант ответа не найден.");
+    const { usedMessage, usedText, analysisRun } = reply;
+
+    let usedMessageId = usedMessage?.id;
+    if (usedMessage?.addedAt) {
+      // Менеджер уточнил текст уже отмеченного ответа.
+      await tx.message.update({ where: { id: usedMessage.id }, data: { text } });
+    } else if (!usedMessage) {
+      const message = await appendMessage(tx, { dialogId: analysisRun.dialogId, author: "manager", text });
+      usedMessageId = message.id;
+    }
+    await tx.replyOption.update({
+      where: { id: replyId },
+      data: { usedText: text, usedMessageId, ...(usedText === null && { usedAt: new Date() }) },
+    });
+
+    if (usedText !== null) return;
+    const step = await tx.actionStep.findFirst({
+      where: { analysisRunId: analysisRun.id, kind: "reply", status: "todo" },
+      orderBy: { position: "asc" },
+    });
+    if (step) await tx.actionStep.update({ where: { id: step.id }, data: { status: "done" } });
   });
-  if (count === 0) throw notFound("Вариант ответа не найден.");
 }
 
 /** Созданная по шагу передача закрывает этот шаг: дальше игрока в очереди держит сама передача. */
@@ -46,8 +73,8 @@ export async function createHandoff(db: PrismaClient, input: NewHandoff): Promis
   });
 }
 
-export async function setHandoffStatus(db: PrismaClient, handoffId: number, status: HandoffStatus): Promise<void> {
-  const { count } = await db.handoff.updateMany({ where: { id: handoffId }, data: { status } });
+export async function updateHandoff(db: PrismaClient, handoffId: number, update: HandoffUpdate): Promise<void> {
+  const { count } = await db.handoff.updateMany({ where: { id: handoffId }, data: update });
   if (count === 0) throw notFound("Передача не найдена.");
 }
 

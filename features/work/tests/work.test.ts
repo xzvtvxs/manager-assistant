@@ -7,7 +7,7 @@ import { newHandoffSchema, replyUseSchema } from "@/features/work/schemas";
 import {
   createHandoff,
   markReplyUsed,
-  setHandoffStatus,
+  updateHandoff,
   setSignalStatus,
   setStepStatus,
 } from "@/features/work/server/actions";
@@ -69,12 +69,12 @@ test("путь менеджера: ответ, передача, шаги — и
   expect(analysis?.situations[0].messageIds).toEqual(["D007:0"]);
   expect(analysis?.replies[0]).toMatchObject({ text: "Исходный текст", usedText: "Мой текст" });
   expect(analysis?.steps.map(({ status }) => status)).toEqual(["done", "skipped"]);
-  expect((await getPlayerDetails(db, "P1007")).handoffs).toEqual([
+  expect((await getPlayerDetails(db, "P1007")).handoffs).toMatchObject([
     { id, stepId: steps[0].id, department: "support", text: "Уточнить статус", status: "open" },
   ]);
 
   expect(await inQueue("P1007")).toBe(true);
-  await setHandoffStatus(db, id, "resolved");
+  await updateHandoff(db, id, { status: "resolved" });
   expect(await inQueue("P1007")).toBe(false);
 });
 
@@ -139,7 +139,7 @@ test("неизвестные ID и неверные данные отклоня�
   await expect(getPlayerDetails(db, "нет")).rejects.toMatchObject({ status: 404 });
   await expect(setStepStatus(db, 999, "done")).rejects.toMatchObject({ status: 404 });
   await expect(markReplyUsed(db, 999, "Текст")).rejects.toMatchObject({ status: 404 });
-  await expect(setHandoffStatus(db, 999, "resolved")).rejects.toMatchObject({ status: 404 });
+  await expect(updateHandoff(db, 999, { status: "resolved" })).rejects.toMatchObject({ status: 404 });
   await expect(createHandoff(db, { playerId: "нет", department: "payments", text: "x" })).rejects.toMatchObject({ status: 404 });
 
   expect(replyUseSchema.safeParse({ text: "  " }).success).toBe(false);

@@ -1,8 +1,10 @@
 import type { SignalView } from "@/features/dialogs/types";
 import { LevelBadge } from "@/features/signals/components/level-badge";
 import { SIGNALS } from "@/features/signals/criteria";
-import { cn } from "@/shared/lib/cn";
+import { LEVEL_HINTS, SIGNAL_HINTS } from "@/features/signals/hints";
+import { Card } from "@/shared/ui/card";
 import { ErrorMessage } from "@/shared/ui/error-message";
+import { Hint } from "@/shared/ui/hint";
 import { checkSignal } from "../api";
 import { useWorkMutation } from "../hooks/use-work-mutation";
 import { StatusToggle } from "./status-toggle";
@@ -14,14 +16,22 @@ export function SignalList({ playerId, signals }: { playerId: string; signals: S
 
   return (
     <section className={styles.section} aria-labelledby="signals-title">
-      <h2 id="signals-title">Сигналы профиля</h2>
+      <h2 id="signals-title">
+        <Hint text="Необычное в цифрах профиля: депозиты, выводы, даты. Находят простые правила, а не AI.">
+          Сигналы профиля
+        </Hint>
+      </h2>
       <p className={styles.hint}>Сигнал — повод проверить, а не вывод об игроке.</p>
       <ul className={styles.list}>
         {signals.map(({ rule, level, facts, fingerprint, status }) => (
-          <li key={rule} className={cn(styles.item, status !== "todo" && styles.closed)}>
+          <Card as="li" key={rule} isMuted={status !== "todo"}>
             <span className={styles.row}>
-              <strong>{SIGNALS[rule].title}</strong>
-              <LevelBadge level={level} />
+              <strong>
+                <Hint text={SIGNAL_HINTS[rule]}>{SIGNALS[rule].title}</Hint>
+              </strong>
+              <Hint text={LEVEL_HINTS[level]}>
+                <LevelBadge level={level} />
+              </Hint>
             </span>
             <p>{facts}</p>
             <p>{SIGNALS[rule].check}.</p>
@@ -31,7 +41,7 @@ export function SignalList({ playerId, signals }: { playerId: string; signals: S
               disabled={isPending}
               onChange={(next) => mutate({ playerId, rule, fingerprint, status: next })}
             />
-          </li>
+          </Card>
         ))}
       </ul>
       <ErrorMessage error={error} />

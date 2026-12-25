@@ -14,7 +14,16 @@ export const newHandoffSchema = z.union([
   z.strictObject({ playerId: z.string().min(1), department: z.enum(Department), text }),
 ]);
 
-export const handoffUpdateSchema = z.strictObject({ status: z.enum(HandoffStatus) });
+export const handoffUpdateSchema = z
+  .strictObject({
+    status: z.enum(HandoffStatus),
+    /** null убирает срок. */
+    dueDate: z.iso.date().nullable(),
+    /** Ответ отдела. null убирает его. */
+    response: text.nullable(),
+  })
+  .partial()
+  .refine((update) => Object.keys(update).length > 0);
 
 export const signalCheckSchema = z.strictObject({
   playerId: z.string().min(1),
@@ -24,5 +33,6 @@ export const signalCheckSchema = z.strictObject({
   status: z.enum(StepStatus),
 });
 
+export type HandoffUpdate = z.infer<typeof handoffUpdateSchema>;
 export type NewHandoff = z.infer<typeof newHandoffSchema>;
 export type SignalCheckInput = z.infer<typeof signalCheckSchema>;

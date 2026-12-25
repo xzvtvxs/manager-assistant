@@ -19,21 +19,6 @@
   display: none;
 }
 
-.item {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.closed {
-  background: var(--surface-muted);
-  color: var(--muted);
-}
-
 .row {
   display: flex;
   justify-content: space-between;
@@ -52,16 +37,6 @@
   display: none;
 }
 
-.options {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.options button {
-  text-align: left;
-}
-
 .editor {
   display: flex;
   flex-direction: column;
@@ -69,17 +44,19 @@
   gap: 8px;
 }
 
-.textarea {
-  width: 100%;
+.grow {
+  flex: 1 1 160px;
+}
+
+/* ID игрока в общих списках: открывает его карточку. */
+.playerLink {
+  font-weight: 600;
+}
+
+.translation {
   padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--foreground);
-  font: inherit;
-  line-height: 1.45;
-  resize: vertical;
-  field-sizing: content;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-muted);
 }
 
 .text {
@@ -89,13 +66,5 @@
 
 .hint {
   color: var(--muted);
-  font-size: 13px;
-}
-
-.warning {
-  padding: 6px 10px;
-  border-radius: var(--radius);
-  background: var(--medium-soft);
-  color: var(--medium);
   font-size: 13px;
 }

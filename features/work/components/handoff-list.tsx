@@ -1,48 +1,43 @@
 import { useState } from "react";
-import { DEPARTMENT_TITLES } from "@/features/analysis/criteria";
 import type { HandoffView } from "@/features/dialogs/types";
-import { cn } from "@/shared/lib/cn";
-import type { HandoffStatus } from "@/shared/server/generated/prisma/enums";
 import { Button } from "@/shared/ui/button";
-import { ErrorMessage } from "@/shared/ui/error-message";
-import { Select } from "@/shared/ui/select";
-import { updateHandoff } from "../api";
-import { useWorkMutation } from "../hooks/use-work-mutation";
-import { HANDOFF_STATUS_TITLES } from "../labels";
+import { Hint } from "@/shared/ui/hint";
 import { HandoffForm } from "./handoff-form";
+import { HandoffItem } from "./handoff-item";
 import styles from "./work.module.css";
 
-export function HandoffList({ playerId, handoffs }: { playerId: string; handoffs: HandoffView[] }) {
+interface Props {
+  playerId: string;
+  handoffs: HandoffView[];
+  asOf: string | null;
+}
+
+export function HandoffList({ playerId, handoffs, asOf }: Props) {
   const [isAdding, setIsAdding] = useState(false);
-  const { mutate, error, isPending } = useWorkMutation(playerId, updateHandoff);
 
   return (
     <section className={styles.section} aria-labelledby="handoffs-title">
-      <h2 id="handoffs-title">Передачи в отделы</h2>
+      <h2 id="handoffs-title">
+        <Hint text="Вопросы этого игрока, которые решает другой отдел. Пока передача не решена, игрок остаётся в очереди.">
+          Передачи в отделы
+        </Hint>
+      </h2>
       <p className={styles.hint}>Статус меняете вы: отделы не получают передачу автоматически.</p>
       <ul className={styles.list}>
-        {handoffs.map(({ id, department, text, status }) => (
-          <li key={id} className={cn(styles.item, status === "resolved" && styles.closed)}>
-            <strong>{DEPARTMENT_TITLES[department]}</strong>
-            <p className={styles.text}>{text}</p>
-            <Select
-              label="Статус"
-              value={status}
-              disabled={isPending}
-              onChange={(event) => mutate({ id, status: event.target.value as HandoffStatus })}
-            >
-              {Object.entries(HANDOFF_STATUS_TITLES).map(([value, title]) => (
-                <option key={value} value={value}>
-                  {title}
-                </option>
-              ))}
-            </Select>
-          </li>
+        {handoffs.map((handoff) => (
+          <HandoffItem key={handoff.id} playerId={playerId} handoff={handoff} asOf={asOf} />
         ))}
       </ul>
-      <ErrorMessage error={error} />
       <div className={styles.actions}>
-        <Button aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>
+        <Button
+          data-hint={
+            isAdding
+              ? "Закрыть форму. Введённый текст не сохранится."
+              : "Передать вопрос отделу, даже если такого шага нет в плане."
+          }
+          aria-expanded={isAdding}
+          onClick={() => setIsAdding(!isAdding)}
+        >
           {isAdding ? "Отменить" : "Новая передача"}
         </Button>
       </div>

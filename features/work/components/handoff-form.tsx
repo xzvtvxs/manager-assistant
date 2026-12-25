@@ -1,12 +1,16 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { DEPARTMENT_TITLES } from "@/features/analysis/criteria";
+import { departmentHint } from "@/features/analysis/hints";
 import type { Department } from "@/shared/server/generated/prisma/enums";
 import { Button } from "@/shared/ui/button";
 import { ErrorMessage } from "@/shared/ui/error-message";
-import { Select } from "@/shared/ui/select";
+import { Select, toOptions } from "@/shared/ui/select";
+import { Textarea } from "@/shared/ui/textarea";
 import { createHandoff } from "../api";
 import { useWorkMutation } from "../hooks/use-work-mutation";
 import styles from "./work.module.css";
+
+const DEPARTMENT_OPTIONS = toOptions(DEPARTMENT_TITLES);
 
 interface Props {
   playerId: string;
@@ -20,8 +24,7 @@ interface Props {
 export function HandoffForm({ playerId, stepId, department: initialDepartment, text: initialText, onCreated }: Props) {
   const [department, setDepartment] = useState(initialDepartment);
   const [text, setText] = useState(initialText);
-  const { mutate, error, isPending } = useWorkMutation(playerId, createHandoff);
-  const textId = useId();
+  const { mutate, error, isPending } = useWorkMutation(playerId, createHandoff, "Передача создана");
 
   return (
     <form
@@ -35,22 +38,15 @@ export function HandoffForm({ playerId, stepId, department: initialDepartment, t
     >
       <Select
         label="Отдел"
+        hint={`Кому передать вопрос. ${departmentHint(department)}`}
+        options={DEPARTMENT_OPTIONS}
         value={department}
         disabled={isPending}
-        onChange={(event) => setDepartment(event.target.value as Department)}
-      >
-        {Object.entries(DEPARTMENT_TITLES).map(([value, title]) => (
-          <option key={value} value={value}>
-            {title}
-          </option>
-        ))}
-      </Select>
-      <label htmlFor={textId} className={styles.hint}>
-        Суть, что известно и чего не хватает
-      </label>
-      <textarea
-        id={textId}
-        className={styles.textarea}
+        onChange={setDepartment}
+      />
+      <Textarea
+        label="Суть, что известно и чего не хватает"
+        labelHint="Опишите вопрос так, чтобы отдел понял его без переписки: что случилось, что уже известно и что нужно уточнить."
         rows={4}
         maxLength={5000}
         value={text}
@@ -58,8 +54,14 @@ export function HandoffForm({ playerId, stepId, department: initialDepartment, t
         onChange={(event) => setText(event.target.value)}
       />
       <div className={styles.actions}>
-        <Button type="submit" primary disabled={isPending || !text.trim()}>
-          {isPending ? "Создаём…" : "Создать передачу"}
+        <Button
+          type="submit"
+          variant="primary"
+          data-hint={`Сохранит передачу в приложении${stepId === undefined ? "" : " и закроет этот шаг плана"}. Отделу она не отправляется: сообщите ему сами.`}
+          isLoading={isPending}
+          disabled={!text.trim()}
+        >
+          Создать передачу
         </Button>
       </div>
       <ErrorMessage error={error} />
