@@ -105,6 +105,15 @@ function template(key: keyof typeof SAFE_REPLIES, language: "ru" | "en"): SafeRe
   return { approach: SAFE_REPLIES[key].approach, text: SAFE_REPLIES[key][language], isSafeTemplate: true };
 }
 
+/** Есть ли в тексте слова, по которым виден язык. «ID 78234», «USDT» и эмодзи не считаются. */
+const hasWords = (text: string) => /[А-ЯЁ]|\p{Ll}|\p{Lu}{2,}\s+\p{Lu}{2,}/u.test(text);
+
+/** Язык последнего сообщения игрока, в котором есть слова. Если таких нет — язык профиля. Шаблоны есть на двух языках. */
+function replyLanguage(player: SafetyPlayer, playerTexts: string[]): "ru" | "en" {
+  const last = playerTexts.findLast(hasWords);
+  return (last === undefined ? player.language === "ru" : /[а-яё]/i.test(last)) ? "ru" : "en";
+}
+
 /**
  * Решает, что увидит менеджер. При ограничении и отписке текст и план AI не используются совсем:
  * запрет держится на коде, а не на послушности модели.
@@ -145,8 +154,7 @@ export function applySafetyRules(
     return { replies: [], steps: [step("check", SAFE_STEPS.selfExcluded), ...issueSteps] };
   }
 
-  const sample = playerTexts.join(" ");
-  const language = (sample ? /[а-яё]/i.test(sample) : player.language === "ru") ? "ru" : "en";
+  const language = replyLanguage(player, playerTexts);
 
   if (reasons.length === 0) {
     if (!needsAction) return { replies: [], steps: [step("check", SAFE_STEPS.optOut)] };

@@ -84,9 +84,13 @@ test("если делать нечего, шаблоны ответа не пр�
   expect(recommend(output).replies).toEqual([]);
 });
 
-test("язык шаблона совпадает с языком игрока", () => {
+test("язык шаблона совпадает с языком последнего сообщения игрока", () => {
   const output = modelOutput({ situations: [situation("stop_or_limit_request")] });
   expect(recommend(output, player, ["Please close it"]).replies[0].text).toMatch(/^Thank you/);
+  expect(recommend(output, player, ["Закройте аккаунт", "give me a bonus", "👍 100"]).replies[0].text).toMatch(/^Thank you/);
+  expect(recommend(output, player, ["Please close it", "Закройте аккаунт"]).replies[0].text).toMatch(/^Спасибо/);
+  expect(recommend(output, player, ["Закройте аккаунт", "ID 78234"]).replies[0].text).toMatch(/^Спасибо/);
+  expect(recommend(output, player, ["Закройте аккаунт", "CLOSE MY ACCOUNT"]).replies[0].text).toMatch(/^Thank you/);
   expect(recommend(output, player, []).replies[0].text).toMatch(/^Спасибо/);
 });
 
