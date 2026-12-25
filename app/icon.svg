@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+  <!-- Повторяет .logo из views/app-header.module.css. -->
+  <style>
+    .from { stop-color: #2456c7 }
+    .to { stop-color: #7253d5 }
+    .letter { fill: #fff }
+    @media (prefers-color-scheme: dark) {
+      .from { stop-color: #8fb0ff }
+      .to { stop-color: #9d7cee }
+      .letter { fill: #10131a }
+    }
+  </style>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop class="from" offset="0" />
+    <stop class="to" offset="1" />
+  </linearGradient>
+  <rect width="30" height="30" rx="9" fill="url(#g)" />
+  <path class="letter" d="M8.2 8.5h3.5L15 18.1l3.3-9.6h3.5L16.9 21.5h-3.8z" />
+</svg>
