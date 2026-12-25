@@ -13,7 +13,7 @@ export function AnalyzeButton() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["analysis"] });
   const { data, error } = useAnalysisStatus();
-  const start = useMutation({ mutationFn: startAnalysis, onSettled: refresh });
+  const start = useMutation({ mutationFn: () => startAnalysis(refresh), onSettled: refresh });
   const retry = useMutation({ mutationFn: analyzeOne, onSettled: refresh });
 
   if (error) return <ErrorMessage error={error} />;
@@ -40,7 +40,7 @@ export function AnalyzeButton() {
         disabled={pending === 0}
         onClick={() => start.mutate()}
       >
-        {data.batchRunning ? "Анализируем…" : pending ? `Проанализировать диалоги: ${pending}` : "Всё проанализировано"}
+        {data.batchRunning || start.isPending ? "Анализируем…" : pending ? `Проанализировать диалоги: ${pending}` : "Всё проанализировано"}
       </Button>
       <ErrorMessage error={failure} />
     </section>

@@ -14,12 +14,14 @@ export interface AnalysisDeps {
   model: string;
 }
 
-// Общий для всех запросов: один диалог не анализируется дважды одновременно.
-const globalStore = globalThis as typeof globalThis & { vipAssistantActiveDialogs?: Set<string> };
-const activeDialogs = (globalStore.vipAssistantActiveDialogs ??= new Set());
+// Общий для всех запросов к одной базе: один диалог не анализируется дважды одновременно.
+const globalStore = globalThis as typeof globalThis & { vipAssistantActiveDialogs?: WeakMap<PrismaClient, Set<string>> };
+const activeByDb = (globalStore.vipAssistantActiveDialogs ??= new WeakMap());
 
 /** Сбой анализа не бросает исключение: он сохраняется и возвращается как состояние `error`. */
 export async function analyzeDialog(deps: AnalysisDeps, dialogId: string): Promise<DialogAnalysisStatus> {
+  const activeDialogs = activeByDb.get(deps.db) ?? new Set<string>();
+  activeByDb.set(deps.db, activeDialogs);
   if (activeDialogs.has(dialogId)) {
     throw new AppError("analysis_running", "Этот диалог уже анализируется.", 409);
   }

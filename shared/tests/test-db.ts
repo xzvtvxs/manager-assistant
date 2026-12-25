@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createDatabaseFile } from "@/shared/server/temporary-db";
+import { createDatabaseFile } from "@/shared/server/database-file";
 
 /** Временная база со всеми миграциями. `extraSql` позволяет, например, добавить триггер. */
 export function createTestDatabase(extraSql = "") {

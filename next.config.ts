@@ -4,8 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // По этим файлам на Vercel создаётся временная база, см. shared/server/temporary-db.ts.
-  outputFileTracingIncludes: { "/api/**/*": ["./prisma/migrations/**/*.sql"] },
+  env: { NEXT_PUBLIC_BROWSER_STORAGE: process.env.VERCEL ? "1" : "" },
+  // По этим файлам на Vercel собирается база запроса, см. shared/server/snapshot.ts.
+  outputFileTracingIncludes: { "/api/browser": ["./prisma/migrations/**/*.sql"] },
 };
 
 export default nextConfig;

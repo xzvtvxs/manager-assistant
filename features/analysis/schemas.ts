@@ -48,3 +48,6 @@ export const analysisSchema = z.strictObject({
 });
 
 export type AnalysisOutput = z.infer<typeof analysisSchema>;
+
+/** Пакетный анализ. Без списка анализируются все новые, устаревшие и неудачные диалоги. */
+export const batchSchema = z.object({ dialogIds: z.array(z.string()).optional() });

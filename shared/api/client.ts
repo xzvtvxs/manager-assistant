@@ -1,4 +1,6 @@
 import axios from "axios";
+import { browserAdapter } from "./browser-adapter";
+import { BROWSER_STORAGE } from "./browser-storage-flag";
 import type { ApiErrorBody } from "./types";
 
 export class ApiError extends Error {
@@ -33,7 +35,7 @@ export function toApiError(error: unknown): ApiError {
   return new ApiError("unexpected", "Непредвиденная ошибка.");
 }
 
-export const api = axios.create({ baseURL: "/api" });
+export const api = axios.create({ baseURL: "/api", ...(BROWSER_STORAGE && { adapter: browserAdapter }) });
 
 api.interceptors.response.use(undefined, (error: unknown) => {
   // Отменённый запрос TanStack Query обрабатывает сам.
