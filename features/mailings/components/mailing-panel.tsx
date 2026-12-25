@@ -1,0 +1,78 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Card } from "@/shared/ui/card";
+import { ErrorMessage } from "@/shared/ui/error-message";
+import { Hint } from "@/shared/ui/hint";
+import { Loader } from "@/shared/ui/loader";
+import { audienceQuery, mailingsQuery } from "../api";
+import type { MailingView } from "../types";
+import { MailingForm, type FormValue } from "./mailing-form";
+import { MailingJournal } from "./mailing-journal";
+import styles from "./mailing.module.css";
+
+const EMPTY_FORM: FormValue = { id: null, textRu: "", textEn: "", recipients: {} };
+
+/** Подготовка массовой рассылки и журнал. manager: null — все менеджеры. */
+export function MailingPanel({ manager }: { manager: string | null }) {
+  const audience = useQuery(audienceQuery);
+  const mailings = useQuery(mailingsQuery);
+  // Прежнее значение хранится, чтобы заметить несохранённые правки.
+  const [initial, setInitial] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const reset = (value: FormValue) => {
+    setInitial(value);
+    setForm(value);
+  };
+
+  const openDraft = ({ id, textRu, textEn, recipients }: MailingView) =>
+    reset({
+      id,
+      textRu,
+      textEn,
+      // Игрок мог самоисключиться после сохранения черновика.
+      recipients: Object.fromEntries(
+        recipients.filter(({ isForbidden }) => !isForbidden).map(({ playerId, channel }) => [playerId, channel]),
+      ),
+    });
+
+  return (
+    <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title">
+      <div>
+        <h2 id="mailing-title">
+          <Hint text="Выберите игроков и каналы, напишите текст и подтвердите. Затем отправьте сообщения сами и отметьте это в журнале.">
+            Массовая рассылка
+          </Hint>
+        </h2>
+        <p className={styles.muted}>Приложение ничего не отправляет: оно готовит тексты и ведёт журнал.</p>
+      </div>
+
+      {audience.isPending && <Loader>Загружаем игроков…</Loader>}
+      <ErrorMessage error={audience.error} onRetry={() => void audience.refetch()} />
+      {audience.data && (
+        <MailingForm
+          players={audience.data.players}
+          manager={manager}
+          value={form}
+          isDirty={form !== initial}
+          onChange={setForm}
+          onSaved={(id, isConfirmed) => reset(isConfirmed ? EMPTY_FORM : { ...form, id })}
+          onReset={() => reset(EMPTY_FORM)}
+        />
+      )}
+
+      <ErrorMessage error={mailings.error} onRetry={() => void mailings.refetch()} />
+      {mailings.data && (
+        <MailingJournal
+          mailings={mailings.data.mailings.filter((item) => !manager || !item.manager || item.manager === manager)}
+          openDraftId={form.id}
+          isFormDirty={form !== initial}
+          onOpenDraft={openDraft}
+          onDraftDeleted={(id) => {
+            if (id === form.id) reset(EMPTY_FORM);
+          }}
+        />
+      )}
+    </Card>
+  );
+}

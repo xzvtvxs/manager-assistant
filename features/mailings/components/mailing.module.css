@@ -1,0 +1,115 @@
+.panel {
+  font-size: 14px;
+}
+
+.panel h2 {
+  font-size: 16px;
+}
+
+.panel h3,
+.panel h4 {
+  font-size: 14px;
+}
+
+.form,
+.picker,
+.journal,
+.channels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.journal {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.channels {
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actions,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filters {
+  gap: 8px 16px;
+}
+
+.players {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.players li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+}
+
+.players li + li {
+  border-top: 1px solid var(--border);
+}
+
+.channel {
+  margin-left: auto;
+}
+
+.texts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.excerpt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+}
+
+.messages li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.text {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 800px) {
+  .texts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
