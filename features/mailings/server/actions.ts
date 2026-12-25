@@ -1,5 +1,4 @@
 import "server-only";
-import { isSelfExcluded } from "@/features/contacts/calculate";
 import { appendMessage } from "@/features/messages/server/actions";
 import { AppError } from "@/shared/server/errors";
 import type { Prisma, PrismaClient } from "@/shared/server/generated/prisma/client";
@@ -8,22 +7,24 @@ import { mailingMessageId } from "../message-id";
 import { renderText } from "../render";
 import type { MailingInput } from "../schemas";
 import { toChannel } from "./queries";
+import { mailingRestrictions } from "./restrictions";
 
 /** Сообщений может быть много, а отправляются они все вместе или ни одно. */
 const SEND_TIMEOUT = { timeout: 60_000 };
 
 const notFound = () => new AppError("not_found", "Рассылка не найдена.", 404);
 
-const selfExcluded = (playerIds: string[]) =>
-  new AppError("self_excluded", `Нельзя писать самоисключённым игрокам: ${playerIds.join(", ")}.`, 409);
+const restricted = (playerIds: string[]) =>
+  new AppError("mailing_forbidden", `Рассылка запрещена игрокам с ограничениями или отпиской: ${playerIds.join(", ")}.`, 409);
 
-/** Проверяет получателей и готовит их тексты. Запрет самоисключённых не зависит от интерфейса. */
+/** Проверяет получателей и готовит их тексты. Запрет при ограничении и отписке не зависит от интерфейса. */
 async function prepareRecipients(tx: Prisma.TransactionClient, { recipients, isConfirmed, ...texts }: MailingInput) {
   const players = await tx.player.findMany({ where: { id: { in: recipients.map(({ playerId }) => playerId) } } });
   const playerById = new Map(players.map((player) => [player.id, player]));
 
-  const forbidden = players.filter(({ accountStatus }) => isSelfExcluded(accountStatus));
-  if (forbidden.length > 0) throw selfExcluded(forbidden.map(({ id }) => id));
+  const restrictions = await mailingRestrictions(tx, players);
+  const forbidden = players.filter(({ id }) => restrictions.get(id)?.length);
+  if (forbidden.length > 0) throw restricted(forbidden.map(({ id }) => id));
   if (isConfirmed && recipients.length === 0) {
     throw new AppError("no_recipients", "Выберите хотя бы одного получателя.");
   }
@@ -83,16 +84,17 @@ async function findOrCreateDialog(
   return id;
 }
 
-/** Добавляет в чаты сообщения, которых там ещё нет. Самоисключённых пропускает. */
+/** Добавляет в чаты сообщения, которых там ещё нет. Игроков с ограничением или отпиской пропускает. */
 async function sendToChats(tx: Prisma.TransactionClient, mailingId: number): Promise<void> {
   const { manager, recipients } = await tx.mailing.findUniqueOrThrow({
     where: { id: mailingId },
     include: {
-      recipients: { where: { sentAt: null }, include: { player: { select: { accountStatus: true } } } },
+      recipients: { where: { sentAt: null }, include: { player: true } },
     },
   });
-  for (const { playerId, channel, text, player } of recipients) {
-    if (!text || isSelfExcluded(player.accountStatus)) continue;
+  const restrictions = await mailingRestrictions(tx, recipients.map(({ player }) => player));
+  for (const { playerId, channel, text } of recipients) {
+    if (!text || restrictions.get(playerId)?.length) continue;
     const dialogId = await findOrCreateDialog(tx, playerId, channel, manager);
     await appendMessage(tx, { id: mailingMessageId(mailingId, playerId), dialogId, author: "manager", text });
     await tx.mailingRecipient.update({

@@ -1,11 +1,10 @@
 import "server-only";
-import { latestCompletedRunIds } from "@/features/analysis/server/queries";
-import { restrictionReasons } from "@/features/analysis/server/safety";
-import { contactWeek, isSelfExcluded, weekStatus } from "@/features/contacts/calculate";
+import { contactWeek, weekStatus } from "@/features/contacts/calculate";
 import { managersOf } from "@/features/queue/server/queries";
 import type { PrismaClient } from "@/shared/server/generated/prisma/client";
 import { MailingChannel } from "@/shared/server/generated/prisma/enums";
 import type { AudienceResponse, MailingsResponse } from "../types";
+import { mailingRestrictions } from "./restrictions";
 
 /** Канал диалога в файле — произвольная строка. null — такой канал рассылка не поддерживает. */
 export function toChannel(channel: string | undefined): MailingChannel | null {
@@ -13,12 +12,11 @@ export function toChannel(channel: string | undefined): MailingChannel | null {
   return Object.hasOwn(MailingChannel, key) ? (key as MailingChannel) : null;
 }
 
-/** Все игроки базы. Самоисключённые тоже в списке, чтобы было видно, кого рассылка не затронет. */
+/** Все игроки базы. Игроки с запретом тоже в списке, чтобы было видно, кого рассылка не затронет. */
 export async function getAudience(db: PrismaClient): Promise<AudienceResponse> {
   const lastImport = await db.importRun.findFirst({ orderBy: { id: "desc" } });
   if (!lastImport) return { players: [] };
 
-  const runIds = await latestCompletedRunIds(db);
   const players = await db.player.findMany({
     orderBy: { id: "asc" },
     include: {
@@ -28,15 +26,14 @@ export async function getAudience(db: PrismaClient): Promise<AudienceResponse> {
           manager: true,
           channel: true,
           messages: { select: { author: true, sentAt: true, sentAtRaw: true } },
-          analysisRuns: { where: { id: { in: runIds } }, select: { situations: { select: { type: true } } } },
         },
       },
     },
   });
+  const restrictions = await mailingRestrictions(db, players);
   return {
     players: players.map((player) => {
       const { dialogs } = player;
-      const situations = dialogs.flatMap(({ analysisRuns }) => analysisRuns.flatMap((run) => run.situations));
       const lastTime = ({ messages }: (typeof dialogs)[number]) =>
         messages.reduce((latest, { sentAt }) => Math.max(latest, sentAt.getTime()), -Infinity);
       const lastDialog = [...dialogs].sort((a, b) => lastTime(b) - lastTime(a))[0];
@@ -51,9 +48,7 @@ export async function getAudience(db: PrismaClient): Promise<AudienceResponse> {
         favoriteGame: player.favoriteGame,
         channel: toChannel(lastDialog?.channel),
         needsContact: weekStatus(week) === "needed",
-        isForbidden: week.isForbidden,
-        restrictions: restrictionReasons(player, situations),
-        hasOptedOut: situations.some(({ type }) => type === "opt_out"),
+        forbiddenReasons: restrictions.get(player.id) ?? [],
       };
     }),
   };
@@ -63,9 +58,11 @@ export async function getMailings(db: PrismaClient): Promise<MailingsResponse> {
   const mailings = await db.mailing.findMany({
     orderBy: { id: "desc" },
     include: {
-      recipients: { orderBy: { playerId: "asc" }, include: { player: { select: { accountStatus: true } } } },
+      recipients: { orderBy: { playerId: "asc" }, include: { player: true } },
     },
   });
+  const players = new Map(mailings.flatMap(({ recipients }) => recipients.map(({ player }) => [player.id, player])));
+  const restrictions = await mailingRestrictions(db, [...players.values()]);
   return {
     mailings: mailings.map(({ id, manager, textRu, textEn, confirmedAt, updatedAt, recipients }) => ({
       id,
@@ -74,12 +71,12 @@ export async function getMailings(db: PrismaClient): Promise<MailingsResponse> {
       textEn,
       confirmedAt: confirmedAt?.toISOString() ?? null,
       updatedAt: updatedAt.toISOString(),
-      recipients: recipients.map(({ playerId, channel, text, sentAt, player }) => ({
+      recipients: recipients.map(({ playerId, channel, text, sentAt }) => ({
         playerId,
         channel,
         text,
         sentAt: sentAt?.toISOString() ?? null,
-        isForbidden: isSelfExcluded(player.accountStatus),
+        forbiddenReasons: restrictions.get(playerId) ?? [],
       })),
     })),
   };

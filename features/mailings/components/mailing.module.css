@@ -113,3 +113,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.forbidden {
+  margin: 0;
+  padding-left: 20px;
+}

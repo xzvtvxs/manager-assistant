@@ -30,11 +30,17 @@ export function MailingPanel({ manager }: { manager: string | null }) {
       id,
       textRu,
       textEn,
-      // Игрок мог самоисключиться после сохранения черновика.
-      recipients: Object.fromEntries(
-        recipients.filter(({ isForbidden }) => !isForbidden).map(({ playerId, channel }) => [playerId, channel]),
-      ),
+      recipients: Object.fromEntries(recipients.map(({ playerId, channel }) => [playerId, channel])),
     });
+
+  // Ограничение могло появиться после выбора игрока или сохранения черновика.
+  const forbiddenIds = new Set(
+    audience.data?.players.filter(({ forbiddenReasons }) => forbiddenReasons.length > 0).map(({ playerId }) => playerId),
+  );
+  const allowedForm = {
+    ...form,
+    recipients: Object.fromEntries(Object.entries(form.recipients).filter(([playerId]) => !forbiddenIds.has(playerId))),
+  };
 
   return (
     <Card as="section" size="large" className={styles.panel} aria-labelledby="mailing-title">
@@ -53,7 +59,7 @@ export function MailingPanel({ manager }: { manager: string | null }) {
         <MailingForm
           players={audience.data.players}
           manager={manager}
-          value={form}
+          value={allowedForm}
           isDirty={form !== initial}
           onChange={setForm}
           onSaved={(id, isConfirmed) => reset(isConfirmed ? EMPTY_FORM : { ...form, id })}

@@ -10,7 +10,7 @@ import { copyText, showToast } from "@/shared/ui/toast";
 import { deleteDraft, sendMailing } from "../api";
 import { toCsv } from "../csv";
 import { useMailingMutation } from "../hooks";
-import { CHANNEL_TITLES, CHANNELS } from "../labels";
+import { CHANNEL_TITLES, CHANNELS, forbiddenText } from "../labels";
 import type { MailingRecipientView, MailingView } from "../types";
 import { channelSummary } from "./mailing-form";
 import styles from "./mailing.module.css";
@@ -105,7 +105,7 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
   const { id, manager, recipients } = mailing;
   const { mutate, error, isPending } = useMailingMutation(sendMailing);
   const sent = recipients.filter(({ sentAt }) => sentAt !== null);
-  const allowed = recipients.filter(({ isForbidden }) => !isForbidden);
+  const allowed = recipients.filter(({ forbiddenReasons }) => forbiddenReasons.length === 0);
   const waiting = allowed.filter(({ sentAt }) => sentAt === null);
 
   const download = () => {
@@ -174,16 +174,16 @@ function ConfirmedMailing({ mailing, confirmedAt }: { mailing: MailingView; conf
   );
 }
 
-function Message({ recipient: { playerId, text, sentAt, isForbidden } }: { recipient: MailingRecipientView }) {
-  const isBlocked = isForbidden && sentAt === null;
+function Message({ recipient: { playerId, text, sentAt, forbiddenReasons } }: { recipient: MailingRecipientView }) {
+  const isBlocked = forbiddenReasons.length > 0 && sentAt === null;
 
   return (
     <li>
       <div className={styles.actions}>
         <strong><PlayerName playerId={playerId} /></strong>
         {isBlocked ? (
-          <Hint text="Игрок самоисключился после подготовки рассылки. Писать ему нельзя.">
-            <Badge tone="critical">Не писать: самоисключение</Badge>
+          <Hint text={`Ограничение появилось после подготовки рассылки: ${forbiddenText(forbiddenReasons)}.`}>
+            <Badge tone="critical">Рассылка запрещена</Badge>
           </Hint>
         ) : (
           <>

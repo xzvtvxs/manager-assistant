@@ -11,6 +11,7 @@ import { getHistory } from "@/features/history/server/queries";
 import { deleteMessage } from "@/features/messages/server/actions";
 import { getQueue } from "@/features/queue/server/queries";
 import { getAudience, getMailings } from "@/features/mailings/server/queries";
+import type { SituationType } from "@/shared/server/generated/prisma/enums";
 import { createDb } from "@/shared/server/db";
 import { createTestDatabase } from "@/shared/tests/test-db";
 
@@ -46,44 +47,57 @@ const input = (patch: Partial<MailingInput> = {}): MailingInput => ({
 const mailings = async () => (await getMailings(db)).mailings;
 const exclude = (id: string) => db.player.update({ where: { id }, data: { accountStatus: "self_excluded" } });
 
-test("запрещено писать только самоисключённым", async () => {
+const addSituation = (dialogId: string, type: SituationType) =>
+  db.analysisRun.create({
+    data: {
+      dialogId,
+      status: "completed",
+      inputFingerprint: "",
+      model: "test",
+      promptVersion: "1",
+      situations: { create: { type, status: "resolved", summary: "Причина" } },
+    },
+  });
+
+test("самоисключённому и игроку с лимитом рассылка запрещена", async () => {
   await db.player.update({ where: { id: "P1002" }, data: { accountStatus: "limit_set" } });
   const { players } = await getAudience(db);
   expect(players).toHaveLength(50);
   expect(players.filter(({ channel }) => channel === null)).toHaveLength(10);
 
-  const forbidden = players.filter(({ isForbidden }) => isForbidden);
-  expect(forbidden).toHaveLength(1);
-  expect(players.find(({ playerId }) => playerId === "P1002")).toMatchObject({
-    isForbidden: false,
-    restrictions: ["limit_set"],
-  });
+  const excluded = players.find(({ forbiddenReasons }) => forbiddenReasons.includes("self_excluded"))!;
+  expect(players.find(({ playerId }) => playerId === "P1002")).toMatchObject({ forbiddenReasons: ["limit_set"] });
 
-  await saveMailing(db, null, input());
-  for (const isConfirmed of [true, false]) {
-    const recipients = [{ playerId: forbidden[0].playerId, channel: "email" as const }];
-    await expect(saveMailing(db, null, input({ recipients, isConfirmed }))).rejects.toMatchObject({
-      code: "self_excluded",
-    });
+  for (const playerId of [excluded.playerId, "P1002"]) {
+    for (const isConfirmed of [true, false]) {
+      const recipients = [{ playerId, channel: "email" as const }];
+      await expect(saveMailing(db, null, input({ recipients, isConfirmed }))).rejects.toMatchObject({
+        code: "mailing_forbidden",
+      });
+    }
   }
-  expect(await mailings()).toHaveLength(1);
+  expect(await mailings()).toEqual([]);
 });
 
-test("отказ от рассылки — предупреждение, а не запрет", async () => {
-  const { playerId } = await db.dialog.findUniqueOrThrow({ where: { id: "D007" } });
-  await db.analysisRun.create({
-    data: {
-      dialogId: "D007",
-      status: "completed",
-      inputFingerprint: "",
-      model: "test",
-      promptVersion: "1",
-      situations: { create: { type: "opt_out", status: "open", summary: "Не писать" } },
-    },
-  });
-  const player = (await getAudience(db)).players.find((item) => item.playerId === playerId);
-  expect(player).toMatchObject({ hasOptedOut: true, isForbidden: false });
-});
+test.each(["opt_out", "stop_or_limit_request", "return_to_play", "gambling_risk"] as const)(
+  "ситуация %s в диалоге запрещает рассылку, даже если появилась после подготовки",
+  async (type) => {
+    const { id: dialogId } = await db.dialog.findFirstOrThrow({ where: { playerId: "P1001" } });
+    const { id } = await saveMailing(db, null, input());
+    for (const message of await mailingMessages()) await deleteMessage(db, message.id);
+    await addSituation(dialogId, type);
+
+    const player = (await getAudience(db)).players.find(({ playerId }) => playerId === "P1001");
+    expect(player?.forbiddenReasons).toEqual([type]);
+    await expect(saveMailing(db, null, input())).rejects.toMatchObject({ code: "mailing_forbidden" });
+
+    await sendPending(db, id);
+    expect((await mailings())[0].recipients).toMatchObject([
+      { playerId: "P1001", forbiddenReasons: [type], sentAt: null },
+      { playerId: "P1002", forbiddenReasons: [], sentAt: expect.any(String) },
+    ]);
+  },
+);
 
 test("текст выбирается по языку, подстановки берутся из профиля", async () => {
   await saveMailing(db, null, input());
@@ -133,8 +147,8 @@ const mailingMessages = () => db.message.findMany({ where: { id: { startsWith: "
 
 test("рассылка сразу попадает в чат своего канала, а без чата создаёт новый", async () => {
   const { players } = await getAudience(db);
-  const withChat = players.find(({ channel, isForbidden }) => channel === "telegram" && !isForbidden)!;
-  const withoutChat = players.find(({ channel, isForbidden }) => channel === null && !isForbidden)!;
+  const withChat = players.find(({ channel, forbiddenReasons }) => channel === "telegram" && forbiddenReasons.length === 0)!;
+  const withoutChat = players.find(({ channel, forbiddenReasons }) => channel === null && forbiddenReasons.length === 0)!;
   const recipients = [
     { playerId: withChat.playerId, channel: "telegram" as const },
     { playerId: withoutChat.playerId, channel: "email" as const },
@@ -168,8 +182,8 @@ test("рассылка не считается ответом игроку", asy
   expect(before.length).toBeGreaterThan(0);
 
   const { players } = await getAudience(db);
-  const recipients = players.flatMap(({ playerId, channel, isForbidden }) =>
-    channel && !isForbidden ? [{ playerId, channel }] : [],
+  const recipients = players.flatMap(({ playerId, channel, forbiddenReasons }) =>
+    channel && forbiddenReasons.length === 0 ? [{ playerId, channel }] : [],
   );
   await saveMailing(db, null, input({ textRu: "Привет", textEn: "Hi", recipients }));
   expect(await mailingMessages()).toHaveLength(recipients.length);
@@ -185,7 +199,7 @@ test("удалённое из чата сообщение можно отпра�
   await exclude("P1001");
   await sendPending(db, id);
   const { recipients } = (await mailings())[0];
-  expect(recipients[0]).toMatchObject({ isForbidden: true, sentAt: null });
+  expect(recipients[0]).toMatchObject({ forbiddenReasons: ["self_excluded"], sentAt: null });
   expect(recipients[1].sentAt).not.toBeNull();
   expect(await mailingMessages()).toHaveLength(1);
 });

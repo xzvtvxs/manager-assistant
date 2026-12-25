@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { playerName, useAliases } from "@/features/aliases/api";
 import { PlayerName } from "@/features/aliases/components/player-name";
-import { RESTRICTION_TITLES } from "@/features/analysis/criteria";
 import type { MailingChannel } from "@/shared/server/generated/prisma/enums";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Hint } from "@/shared/ui/hint";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { Select, toOptions } from "@/shared/ui/select";
-import { CHANNEL_TITLES, CHANNELS } from "../labels";
+import { CHANNEL_TITLES, CHANNELS, forbiddenText } from "../labels";
 import type { AudiencePlayer } from "../types";
 import styles from "./mailing.module.css";
 
@@ -50,10 +48,10 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
   const isSelected = ({ playerId }: AudiencePlayer) => Object.hasOwn(recipients, playerId);
 
   const own = players.filter(({ managers }) => !manager || managers.includes(manager));
-  const forbidden = own.filter(({ isForbidden }) => isForbidden);
+  const forbidden = own.filter(({ forbiddenReasons }) => forbiddenReasons.length > 0);
   const available = own.filter(
     (player) =>
-      !player.isForbidden &&
+      player.forbiddenReasons.length === 0 &&
       (!onlyNeedsContact || player.needsContact) &&
       PROFILE_FIELDS.every(({ field }) => !profile[field] || player[field] === profile[field]),
   );
@@ -145,7 +143,6 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
               <span className={styles.muted}>
                 {[player.brand, player.language, player.status].filter(Boolean).join(" · ")}
               </span>
-              <Warnings player={player} />
               <Select
                 className={styles.channel}
                 label={`Канал для ${playerName(aliases, player.playerId)}`}
@@ -163,27 +160,19 @@ export function RecipientPicker({ players, manager, recipients, disabled, onChan
         <p className={styles.muted}>По этим фильтрам игроков нет.</p>
       )}
       {forbidden.length > 0 && (
-        <p className={styles.muted}>
-          <Hint text="Игрок сам закрыл себе доступ к услугам. Добавить его в рассылку нельзя.">
-            Не получат, самоисключение:
-          </Hint>{" "}
-          {forbidden.map(({ playerId }) => playerName(aliases, playerId)).join(", ")}
-        </p>
+        <div className={styles.muted}>
+          <Hint text="У игрока есть ограничение или он отписался от рассылок. Добавить его нельзя.">
+            Не получат рассылку · {forbidden.length}:
+          </Hint>
+          <ul className={styles.forbidden}>
+            {forbidden.map(({ playerId, forbiddenReasons }) => (
+              <li key={playerId}>
+                {playerName(aliases, playerId)} — {forbiddenText(forbiddenReasons)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
-  );
-}
-
-/** Рассылку не запрещает: решение остаётся за менеджером. */
-function Warnings({ player: { restrictions, hasOptedOut } }: { player: AudiencePlayer }) {
-  const warnings = [
-    ...restrictions.map((reason) => RESTRICTION_TITLES[reason]),
-    ...(hasOptedOut ? ["просил не присылать рассылки"] : []),
-  ];
-  if (warnings.length === 0) return null;
-  return (
-    <Hint text={`Обратите внимание: ${warnings.join("; ")}. Рассылку это не запрещает.`}>
-      <Badge tone="medium">Проверьте</Badge>
-    </Hint>
   );
 }
