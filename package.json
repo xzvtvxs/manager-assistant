@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:import": "tsx --conditions=react-server scripts/import-data.ts",
+    "eval": "tsx --conditions=react-server scripts/evaluate.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

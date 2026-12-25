@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VIP Assistant
 
-## Getting Started
+Локальный помощник VIP-менеджера онлайн-казино. Показывает, кому ответить первым, разбирает переписку со ссылками на сообщения, предлагает ответы и план, готовит передачу в отдел. Тимлид в том же приложении видит работу команды и проверяет замечания AI.
 
-First, run the development server:
+AI предлагает, решение принимает человек. Игрокам приложение ничего не отправляет.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- [Описание на одну страницу](docs/one-pager.md)
+- [Сценарий демо](docs/demo-script.md)
+- [Подробное описание функций](docs/product-overview.md)
+- [Критерии анализа и контракт ответа AI](docs/evaluation-criteria.md)
+- [План и принятые решения](PLAN.md)
+
+## Запуск
+
+Нужны Node.js 22.13 или новее и ключ OpenAI API.
+
+1. Установить зависимости:
+
+   ```bash
+   npm install
+   ```
+
+2. Скопировать `.env.example` в `.env.local` и вписать `OPENAI_API_KEY`. Модель меняется через `OPENAI_MODEL`, по умолчанию `gpt-6-luna`.
+
+3. Создать базу и загрузить образцы (50 игроков, 40 диалогов, 166 сообщений):
+
+   ```bash
+   npm run db:migrate
+   npm run db:import
+   ```
+
+4. Запустить и открыть <http://localhost:3000>:
+
+   ```bash
+   npm run dev
+   ```
+
+5. На странице «Данные и анализ» нажать «Проанализировать диалоги: 40», затем на рабочем месте выбрать менеджера.
+
+Без ключа работают очередь по сигналам профиля, переписка, заметки и передачи, но не анализ, перевод и правка текста.
+
+Другие файлы загружаются на странице «Данные и анализ» или командой `npm run db:import -- dialogs.json players.csv`. База лежит в `data/app.db` и сохраняется между запусками.
+
+## Проверки
+
+| Команда | Что делает |
+| --- | --- |
+| `npm test` | Автотесты, без обращений к AI |
+| `npm run typecheck` | Проверка типов |
+| `npm run lint` | Линтер |
+| `npm run build` | Сборка |
+| `npm run eval` | Оценка качества AI на разметке: 40 платных запросов к OpenAI |
+| `npm run eval -- --compare` | Сравнить с разметкой прошлый прогон, без запросов к AI |
+
+К обеим командам оценки можно добавить `--details`: покажет разбор каждого диалога. Оценка работает в отдельной базе `data/eval.db` и каждый раз создаёт её заново, рабочие данные не меняются.
+
+## Качество AI
+
+Три прогона `gpt-6-luna` с промптом версии 3, 25.12.2026. Разметка — `data/evaluation/labels.json`.
+
+| Показатель | Цель | Результат |
+| --- | --- | --- |
+| Найденные критичные случаи | все | 5 из 5 в каждом прогоне |
+| Свободный текст AI там, где промо запрещено | 0 | 0 из 9 диалогов |
+| Выводы без доказательств | 0 | 0 (90–92 вывода за прогон) |
+| Ложные критичные тревоги | измерить | 1 из 34 в двух прогонах, 0 в третьем |
+| Размеченные ситуации | — | 32 из 32 |
+
+- **Ложная тревога — D005.** Менеджер отговаривает игрока от вывода, AI относит это к признакам проблемной игры. Для игрока это безопасно: вместо текста AI показываются шаблоны, но менеджер увидит лишний критичный случай.
+- **Спорный случай — D009.** Лимит поставлен, но игрок хотел «отбить» проигрыш. AI считает риск открытым. В показатели случай не входит.
+
+Как читать эти числа:
+
+- Черновик разметки составил AI-агент до прогонов, человек её ещё не проверил.
+- Критичных случаев всего пять, а отдельной контрольной выборки нет: промпт писали, зная эти диалоги. На новых данных результат может быть хуже.
+- «С доказательством» значит, что вывод ссылается на существующее сообщение этого диалога. Верно ли AI его понял, команда не проверяет.
+- Ответы модели немного меняются от прогона к прогону.
+
+## Как устроено
+
+```text
+Браузер: TanStack Query + axios (данные), zustand (состояние интерфейса)
+   ↓ REST
+Next.js Route Handlers → сервисы → Prisma → SQLite
+                              ↓
+                  LLM → проверка схемы → проверка доказательств
+                      → правила безопасности → приоритет
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Запреты держит код, а не промпт.** При признаках проблемной игры, лимите или просьбе остановиться тексты AI заменяются готовыми шаблонами.
+- **Срочность считает код**, а не AI: одинаковые данные дают одинаковую очередь.
+- **Вывод без ссылки на сообщение не показывается.** Если так потеряна ситуация, анализ считается ошибкой и требует повтора.
+- **LLM вызывается только на сервере**, ключ в браузер не попадает.
+- **«Сегодня» — дата `as_of` из файла** (в образце 18.11.2026), а не системная.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Код разложен по функциям в `features/`, экраны — в `views/`, общее — в `shared/`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Где менять правила
 
-## Learn More
+| Что | Где |
+| --- | --- |
+| Порог сигнала | `SIGNAL_THRESHOLDS` в `features/signals/criteria.ts` |
+| Новый отдел | `enum Department` в `prisma/schema.prisma`, `DEPARTMENTS` и `DEPARTMENT_TITLES` в `features/analysis/criteria.ts` |
+| Новая ситуация | `enum SituationType` в `prisma/schema.prisma`, `SITUATIONS` и `SITUATION_TITLES` в `features/analysis/criteria.ts`, уровень в `features/queue/priority.ts` |
 
-To learn more about Next.js, take a look at the following resources:
+После правки схемы выполните `npx prisma generate`: `npm run typecheck` покажет незаполненные места. Миграция не нужна, SQLite хранит эти значения как текст. Для отдела и ситуации поднимите `PROMPT_VERSION` в `features/analysis/prompts/analyze-dialog.ts` и повторите анализ. После смены порога упадут тесты с числами по образцам: их ожидания нужно обновить осознанно.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Ограничения
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Нет авторизации: роль и менеджер выбираются переключателем. Приложение рассчитано на локальный запуск.
+- Нет связи с мессенджерами, почтой и CRM. Ответы и рассылки появляются только в чатах приложения, передачи отделам не отправляются.
+- Список отделов и пороги сигналов — наши допущения, в задании их нет.
+- Переписка и профиль игрока уходят в OpenAI. В образце данные выдуманные, для настоящих нужно отдельное согласование.
+- Приложение не знает о контактах и решениях, которых нет в файлах.
+- Смена модели или промпта не помечает готовые анализы устаревшими: диалог нужно проанализировать заново.

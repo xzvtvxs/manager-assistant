@@ -5,8 +5,12 @@ import type { AnalysisProgress } from "../types";
 import { analyzeDialog, type AnalysisDeps } from "./analyze-dialog";
 import { getAnalysisStatuses } from "./queries";
 
-/** Анализирует диалоги не более чем по `ANALYSIS_CONCURRENCY` сразу. Сбой одного не мешает остальным. */
-export async function analyzeDialogs(deps: AnalysisDeps, dialogIds: string[]): Promise<void> {
+/** Анализирует не более `concurrency` диалогов сразу. Сбой одного не мешает остальным. */
+export async function analyzeDialogs(
+  deps: AnalysisDeps,
+  dialogIds: string[],
+  concurrency = ANALYSIS_CONCURRENCY,
+): Promise<void> {
   const queue = [...dialogIds];
   const worker = async () => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
@@ -17,7 +21,7 @@ export async function analyzeDialogs(deps: AnalysisDeps, dialogIds: string[]): P
       }
     }
   };
-  await Promise.all(Array.from({ length: ANALYSIS_CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: concurrency }, worker));
 }
 
 const globalStore = globalThis as typeof globalThis & { vipAssistantBatchRunning?: boolean };
