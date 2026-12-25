@@ -1,3 +1,5 @@
+import { Button } from "@/shared/ui/button";
+import { ProgressBar } from "@/shared/ui/progress-bar";
 import type { AnalysisProgress, AnalysisState } from "../types";
 import styles from "./analyze-button.module.css";
 
@@ -19,7 +21,7 @@ export function BatchProgress({ progress: { batchRunning, dialogs }, retryingId,
         {stale > 0 && `, устарело: ${stale}`}
         {failed.length > 0 && `, с ошибкой: ${failed.length}`}
       </p>
-      <progress className={styles.progress} aria-label="Готовые анализы" value={count("completed")} max={dialogs.length} />
+      <ProgressBar label="Готовые анализы" value={count("completed")} max={dialogs.length} />
       {failed.length > 0 && (
         <ul className={styles.errors}>
           {failed.map(({ dialogId, errorMessage }) => (
@@ -27,9 +29,13 @@ export function BatchProgress({ progress: { batchRunning, dialogs }, retryingId,
               <span>
                 {dialogId}: {errorMessage}
               </span>
-              <button type="button" disabled={batchRunning || retryingId !== null} onClick={() => onRetry(dialogId)}>
-                {retryingId === dialogId ? "Повторяем…" : "Повторить"}
-              </button>
+              <Button
+                isLoading={retryingId === dialogId}
+                disabled={batchRunning || retryingId !== null}
+                onClick={() => onRetry(dialogId)}
+              >
+                Повторить
+              </Button>
             </li>
           ))}
         </ul>

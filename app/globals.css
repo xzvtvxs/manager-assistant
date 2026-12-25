@@ -1,43 +1,45 @@
+/* Первый цвет — светлая тема, второй — тёмная. Без data-theme тему задаёт система. */
 :root {
-  --background: #f4f5f7;
-  --surface: #ffffff;
-  --surface-muted: #f0f1f4;
-  --foreground: #171a21;
-  --muted: #5b6270;
-  --border: #dcdfe5;
-  --accent: #2456c7;
-  --accent-soft: #e7edfb;
-  --on-accent: #ffffff;
-  --critical: #b3261e;
-  --critical-soft: #fdeceb;
-  --high: #97480a;
-  --high-soft: #fdf0e3;
-  --medium: #6d5a00;
-  --medium-soft: #faf4d6;
-  --success: #1c6b3c;
-  --success-soft: #e5f4ea;
+  color-scheme: light dark;
+  --background: light-dark(#f4f5f7, #101217);
+  --surface: light-dark(#ffffff, #181b22);
+  --surface-muted: light-dark(#f0f1f4, #22262f);
+  --foreground: light-dark(#171a21, #e8eaef);
+  --muted: light-dark(#5b6270, #a0a7b5);
+  --border: light-dark(#dcdfe5, #323743);
+  --accent: light-dark(#2456c7, #8fb0ff);
+  --accent-soft: light-dark(#e7edfb, #223056);
+  --on-accent: light-dark(#ffffff, #10131a);
+  --critical: light-dark(#b3261e, #ff9d95);
+  --critical-soft: light-dark(#fdeceb, #451d1b);
+  --high: light-dark(#97480a, #ffb877);
+  --high-soft: light-dark(#fdf0e3, #41290f);
+  --medium: light-dark(#6d5a00, #ead36a);
+  --medium-soft: light-dark(#faf4d6, #373011);
+  --success: light-dark(#1c6b3c, #83d6a2);
+  --success-soft: light-dark(#e5f4ea, #17351f);
+  /* Цвета рядов на графиках. Для текста не подходят. */
+  --series-player: light-dark(#257de0, #338ced);
+  --series-manager: light-dark(#f47230, #e76624);
+  --series-muted: light-dark(#a9b0bd, #6b7384);
   --radius: 8px;
+  /* Сколько места сверху занимает прилипший хедер. Полную высоту измеряет AppHeader. */
+  --header-visible: var(--header-height, 0px);
+  /* Полосы прокрутки одинаковые на всём сайте: цвет наследуется, толщина задана ниже для каждого элемента. */
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (max-width: 700px) {
   :root {
-    --background: #101217;
-    --surface: #181b22;
-    --surface-muted: #22262f;
-    --foreground: #e8eaef;
-    --muted: #a0a7b5;
-    --border: #323743;
-    --accent: #8fb0ff;
-    --accent-soft: #223056;
-    --on-accent: #10131a;
-    --critical: #ff9d95;
-    --critical-soft: #451d1b;
-    --high: #ffb877;
-    --high-soft: #41290f;
-    --medium: #ead36a;
-    --medium-soft: #373011;
-    --success: #83d6a2;
-    --success-soft: #17351f;
+    --header-visible: 46px;
   }
 }
 
@@ -48,7 +50,8 @@ html {
 html,
 body {
   max-width: 100vw;
-  overflow-x: hidden;
+  /* Не hidden: с ним body сам становится областью прокрутки, и хедер не прилипает. */
+  overflow-x: clip;
 }
 
 body {
@@ -64,6 +67,7 @@ body {
 }
 
 * {
+  scrollbar-width: thin;
   box-sizing: border-box;
   padding: 0;
   margin: 0;
@@ -79,8 +83,12 @@ a {
   outline-offset: 2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+/* Заголовок страницы для программ чтения с экрана, когда на экране его заменяет меню. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

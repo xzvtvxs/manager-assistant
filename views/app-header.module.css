@@ -1,0 +1,100 @@
+.header {
+  position: sticky;
+  top: 0;
+  /* Выше закреплённых заголовков панелей и полос изменения ширины. */
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  /* Поле темы появляется после восстановления настроек, высота от этого меняться не должна. */
+  min-height: 57px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent), #a04be0 55%));
+  color: var(--on-accent);
+  font-size: 16px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.section {
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.section:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.section[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.date {
+  margin-right: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  /* Хедер занимает несколько строк. При прокрутке остаётся видна только последняя — меню. */
+  .header {
+    top: calc(var(--header-visible) - var(--header-height, 0px));
+    padding: 10px 12px 8px;
+  }
+
+  .nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .section {
+    padding: 6px 10px;
+  }
+
+  .controls {
+    margin-left: 0;
+  }
+}

@@ -2,6 +2,11 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/client";
+import { Button } from "@/shared/ui/button";
+import { ErrorMessage } from "@/shared/ui/error-message";
+import { FileInput } from "@/shared/ui/file-input";
+import { Hint } from "@/shared/ui/hint";
+import { Notice } from "@/shared/ui/notice";
 import { importFiles } from "../api";
 import styles from "./import-form.module.css";
 
@@ -14,7 +19,11 @@ export function ImportForm() {
 
   return (
     <section className={styles.section} aria-labelledby="import-title">
-      <h2 id="import-title">Загрузка данных</h2>
+      <h2 id="import-title">
+        <Hint text="Нужны оба файла. Повторная загрузка обновляет записи и не создаёт дублей. Если в файле ошибка, данные не изменятся.">
+          Загрузка данных
+        </Hint>
+      </h2>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -22,37 +31,36 @@ export function ImportForm() {
           mutate(new FormData(event.currentTarget));
         }}
       >
-        <label className={styles.field}>
-          Диалоги (dialogs.json)
-          <input type="file" name="dialogs" accept=".json,application/json" required disabled={isPending} />
-        </label>
-        <label className={styles.field}>
-          Игроки (players.csv)
-          <input type="file" name="players" accept=".csv,text/csv" required disabled={isPending} />
-        </label>
-        <button type="submit" className={styles.button} disabled={isPending}>
+        <FileInput
+          name="dialogs"
+          label="Диалоги (dialogs.json)"
+          hint="Переписки с игроками. От этого файла зависит номер контакта."
+          accept=".json,application/json"
+          required
+          disabled={isPending}
+        />
+        <FileInput
+          name="players"
+          label="Игроки (players.csv)"
+          hint="Профили игроков: менеджер, статус, депозиты и выводы."
+          accept=".csv,text/csv"
+          required
+          disabled={isPending}
+        />
+        <Button type="submit" variant="primary" className={styles.button} isLoading={isPending}>
           {isPending ? "Загружаем…" : "Загрузить"}
-        </button>
+        </Button>
       </form>
 
       {data && (
-        <p role="status">
-          Загружено: игроков {data.players}, диалогов {data.dialogs}, сообщений {data.messages}. Новых диалогов:{" "}
-          {data.newDialogs}, изменившихся: {data.changedDialogs}.
-        </p>
+        <Notice tone="neutral" role="status">
+          <p>
+            Загружено: игроков {data.players}, диалогов {data.dialogs}, сообщений {data.messages}. Новых диалогов:{" "}
+            {data.newDialogs}, изменившихся: {data.changedDialogs}.
+          </p>
+        </Notice>
       )}
-      {error && (
-        <div role="alert">
-          <p>{error.message}</p>
-          {error instanceof ApiError && error.details.length > 0 && (
-            <ul className={styles.details}>
-              {error.details.map((detail, index) => (
-                <li key={index}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <ErrorMessage error={error} details={error instanceof ApiError ? error.details : undefined} />
     </section>
   );
 }

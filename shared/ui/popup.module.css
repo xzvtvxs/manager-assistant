@@ -1,0 +1,159 @@
+/* Список и календарь: общая кнопка и всплывающее окно. */
+.field {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.trigger {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:hover:not(:disabled),
+.trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.trigger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder {
+  color: var(--muted);
+}
+
+.arrow {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.popup {
+  position: fixed;
+  inset: auto;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.list {
+  padding: 4px;
+  list-style: none;
+}
+
+.option {
+  padding: 6px 10px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option[data-active] {
+  background: var(--surface-muted);
+}
+
+.option[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.option[aria-selected="true"][data-active] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.calendar {
+  padding: 12px;
+}
+
+.month {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  gap: 2px;
+  padding: 8px 0;
+}
+
+.weekday {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.day {
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.day:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.otherMonth {
+  color: var(--muted);
+}
+
+.day:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.day[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}

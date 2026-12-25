@@ -4,19 +4,8 @@
   gap: 16px;
 }
 
-.progress {
-  width: 100%;
-}
-
 .button {
   align-self: flex-start;
-  padding: 8px 16px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:disabled {
-  cursor: default;
 }
 
 .errors {

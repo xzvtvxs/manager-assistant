@@ -1,0 +1,51 @@
+.layer {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+/* Закрытый popover должен оставаться скрытым. */
+.layer:popover-open {
+  display: flex;
+}
+
+.toast {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.success {
+  border-left-color: var(--success);
+}
+
+.critical {
+  border-left-color: var(--critical);
+}
+
+.toast button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.1;
+  cursor: pointer;
+}

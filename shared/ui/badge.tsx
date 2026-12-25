@@ -4,6 +4,13 @@ import styles from "./ui.module.css";
 
 export type BadgeTone = "neutral" | "critical" | "high" | "medium" | "success";
 
-export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
-  return <span className={cn(styles.badge, tone !== "neutral" && styles[tone])}>{children}</span>;
+interface BadgeProps {
+  tone?: BadgeTone;
+  /** Пояснение при наведении. Чтобы открыть его с клавиатуры, оберните метку в Hint. */
+  hint?: string;
+  children: ReactNode;
+}
+
+export function Badge({ tone = "neutral", hint, children }: BadgeProps) {
+  return <span className={cn(styles.badge, tone !== "neutral" && styles[tone])} data-hint={hint}>{children}</span>;
 }

@@ -1,3 +1,6 @@
+import { Loader } from "@/shared/ui/loader";
+import styles from "./page.module.css";
+
 export default function Loading() {
-  return <p role="status">Загрузка…</p>;
+  return <Loader className={styles.loading}>Загрузка…</Loader>;
 }

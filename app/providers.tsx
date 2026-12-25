@@ -1,9 +1,11 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/shared/api/client";
-import { useUiStore } from "@/shared/store/ui-store";
+import { useUiStore, useUiStoreReady } from "@/shared/store/ui-store";
+import { HintLayer } from "@/shared/ui/hint";
+import { Toaster } from "@/shared/ui/toast";
 
 function createQueryClient() {
   return new QueryClient({
@@ -25,5 +27,21 @@ export function AppProviders({ children }: { children: ReactNode }) {
     void useUiStore.persist.rehydrate();
   }, []);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  const isReady = useUiStoreReady();
+  const theme = useUiStore((state) => state.theme);
+  useLayoutEffect(() => {
+    // До восстановления выбора тему уже поставил скрипт из app/layout.tsx.
+    if (!isReady) return;
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+  }, [isReady, theme]);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <HintLayer>
+        {children}
+        <Toaster />
+      </HintLayer>
+    </QueryClientProvider>
+  );
 }
