@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -7,12 +8,12 @@ interface UiState {
   role: Role;
   /** null — менеджер ещё не выбран. */
   manager: string | null;
-  /** Правки ответа, которые ещё не отмечены использованными, по ID диалога. */
+  /** Правки ответов, которые ещё не отмечены использованными. Ключ — ID диалога и варианта. */
   replyDrafts: Record<string, string>;
   setRole: (role: Role) => void;
   setManager: (manager: string | null) => void;
-  setReplyDraft: (dialogId: string, text: string) => void;
-  clearReplyDraft: (dialogId: string) => void;
+  setReplyDraft: (key: string, text: string) => void;
+  clearReplyDraft: (key: string) => void;
 }
 
 /** Только состояние интерфейса. Данные сервера хранит TanStack Query. */
@@ -24,12 +25,11 @@ export const useUiStore = create<UiState>()(
       replyDrafts: {},
       setRole: (role) => set({ role }),
       setManager: (manager) => set({ manager }),
-      setReplyDraft: (dialogId, text) =>
-        set((state) => ({ replyDrafts: { ...state.replyDrafts, [dialogId]: text } })),
-      clearReplyDraft: (dialogId) =>
+      setReplyDraft: (key, text) => set((state) => ({ replyDrafts: { ...state.replyDrafts, [key]: text } })),
+      clearReplyDraft: (key) =>
         set((state) => {
           const replyDrafts = { ...state.replyDrafts };
-          delete replyDrafts[dialogId];
+          delete replyDrafts[key];
           return { replyDrafts };
         }),
     }),
@@ -37,3 +37,9 @@ export const useUiStore = create<UiState>()(
     { name: "vip-assistant-ui", skipHydration: true },
   ),
 );
+
+const subscribeToHydration = (onChange: () => void) => useUiStore.persist.onFinishHydration(onChange);
+const isHydrated = () => useUiStore.persist.hasHydrated();
+
+/** false, пока сохранённый выбор не восстановлен: иначе на миг виден экран «менеджер не выбран». */
+export const useUiStoreReady = () => useSyncExternalStore(subscribeToHydration, isHydrated, () => false);

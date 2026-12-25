@@ -37,6 +37,31 @@ export function restrictionReasons(
   ] as RestrictionReason[];
 }
 
+const UNKNOWN_PLAYER: SafetyPlayer = {
+  language: null,
+  accountStatus: null,
+  deposits30dUsd: null,
+  deposits30dCount: null,
+  depositsPrev30dUsd: null,
+  depositsPrev30dCount: null,
+};
+
+/**
+ * Сохранённые ответы и план могли появиться до ограничения: профиль изменился или риск найден в другом диалоге.
+ * Тогда в них может быть бонус, поэтому показывать их нельзя.
+ */
+export function isAdviceUnsafe(
+  player: SafetyPlayer,
+  restrictions: RestrictionReason[],
+  runSituations: { type: SituationType }[],
+  isOutdated: boolean,
+): boolean {
+  if (restrictions.length === 0) return false;
+  if (isOutdated && restrictions.includes("self_excluded")) return true;
+  // Прежний профиль устаревшего анализа не сохранён, поэтому полагаться можно только на его ситуации.
+  return restrictionReasons(isOutdated ? UNKNOWN_PLAYER : player, runSituations).length === 0;
+}
+
 export interface SafeReply {
   approach: string;
   text: string;

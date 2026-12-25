@@ -1,0 +1,25 @@
+.details {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.details summary {
+  cursor: pointer;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+  padding: 12px 0 4px;
+}
+
+.list dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.list dd {
+  overflow-wrap: anywhere;
+}

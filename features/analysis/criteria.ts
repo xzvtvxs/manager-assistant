@@ -1,4 +1,5 @@
 import type { Department, SituationType } from "@/shared/server/generated/prisma/enums";
+import type { RestrictionReason } from "./server/safety";
 
 /** Сколько диалогов анализируется одновременно. */
 export const ANALYSIS_CONCURRENCY = 8;
@@ -25,4 +26,35 @@ export const SITUATIONS: Record<SituationType, string> = {
   opt_out: "игрок просит не присылать рассылки",
   engagement: "удержание, знакомство, поздравление",
   other: "другая конкретная ситуация",
+};
+
+/** Короткие названия для интерфейса. Описания выше уходят в промпт. */
+export const DEPARTMENT_TITLES: Record<Department, string> = {
+  payments: "Платёжный отдел",
+  verification: "Верификация",
+  support: "Поддержка",
+  responsible_gaming: "Ответственная игра",
+  risk_compliance: "Риски и комплаенс",
+  team_lead: "Тимлид",
+};
+
+export const SITUATION_TITLES: Record<SituationType, string> = {
+  stop_or_limit_request: "Просьба остановиться или поставить лимит",
+  gambling_risk: "Признаки проблемной игры",
+  payment_problem: "Проблема с деньгами",
+  churn_threat: "Угроза ухода",
+  account_rules: "Правила аккаунта",
+  broken_promise: "Невыполненное обещание",
+  unanswered_request: "Запрос без ответа",
+  opt_out: "Отказ от рассылки",
+  engagement: "Удержание и общение",
+  other: "Другое",
+};
+
+export const RESTRICTION_TITLES: Record<RestrictionReason, string> = {
+  self_excluded: "игрок самоисключён",
+  limit_set: "на аккаунте стоит лимит",
+  stop_or_limit_request: "игрок просил остановиться или поставить лимит",
+  gambling_risk: "признаки проблемной игры",
+  frequent_small_deposits: "частые мелкие депозиты",
 };

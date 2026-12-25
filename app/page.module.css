@@ -24,3 +24,9 @@
   font: inherit;
   cursor: pointer;
 }
+
+.back {
+  align-self: flex-start;
+  color: var(--accent);
+  text-decoration: underline;
+}

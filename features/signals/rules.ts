@@ -1,3 +1,4 @@
+import { formatUsd as usd } from "@/shared/lib/format-usd";
 import type { Player } from "@/shared/server/generated/prisma/client";
 import { SIGNAL_THRESHOLDS, SIGNALS, type PriorityLevel, type SignalRule } from "./criteria";
 
@@ -25,8 +26,6 @@ export function hasFrequentSmallDeposits(player: DepositStats): boolean {
   const { minCount, countGrowth } = SIGNAL_THRESHOLDS.frequentDeposits;
   return count >= minCount && count >= prevCount * countGrowth && sum / count < prevSum / prevCount;
 }
-
-const usd = (value: number) => `$${value.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

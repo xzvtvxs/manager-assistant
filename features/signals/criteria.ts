@@ -2,6 +2,13 @@
 export const PRIORITY_LEVELS = ["critical", "high", "medium", "low"] as const;
 export type PriorityLevel = (typeof PRIORITY_LEVELS)[number];
 
+export const LEVEL_TITLES: Record<PriorityLevel, string> = {
+  critical: "Критичный",
+  high: "Высокий",
+  medium: "Средний",
+  low: "Низкий",
+};
+
 export type SignalRule =
   | "frequent_small_deposits"
   | "pending_withdrawal"
