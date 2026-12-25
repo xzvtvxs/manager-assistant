@@ -1,5 +1,6 @@
 import "server-only";
 import { inputFingerprint } from "@/features/analysis/server/input-fingerprint";
+import { replaceManualCopies } from "@/features/messages/server/actions";
 import type { PrismaClient } from "@/shared/server/generated/prisma/client";
 import type { ImportSummary } from "../types";
 import { normalizeData } from "./normalize-data";
@@ -21,6 +22,9 @@ export async function importData(
         await tx.player.upsert({ where: { id: player.id }, create: player, update: player });
       }
 
+      const knownTexts = new Map(
+        (await tx.message.findMany({ select: { id: true, text: true } })).map(({ id, text }) => [id, text]),
+      );
       for (const { messages, ...dialog } of dialogs) {
         await tx.dialog.upsert({
           where: { id: dialog.id },
@@ -32,8 +36,11 @@ export async function importData(
         for (const message of messages) {
           await tx.message.upsert({ where: { id: message.id }, create: message, update: message });
         }
-        await tx.message.deleteMany({ where: { dialogId: dialog.id, position: { gte: messages.length } } });
+        await tx.message.deleteMany({ where: { dialogId: dialog.id, addedAt: null, position: { gte: messages.length } } });
       }
+
+      const appeared = dialogs.flatMap(({ messages }) => messages.filter(({ id, text }) => knownTexts.get(id) !== text));
+      await replaceManualCopies(tx, appeared.map(({ id }) => id));
 
       // Пересчёт по базе учитывает и диалоги, которых нет в файле, но профиль игрока изменился.
       let newDialogs = 0;
